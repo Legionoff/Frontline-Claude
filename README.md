@@ -29,4 +29,5 @@ Data lives in `config/frontline/` (`state.json`, `presets/`).
 Points, their coordinates, the central point, times and rollback settings are stored inside the world folder in `frontline_points.json`
 (updated automatically on every change). Copy the whole world folder to the server (with the mod installed) and everything is there
 when the server starts. If you replace the file while the server runs, use `/frontline reload`.
+Presets (`/frontline preset ...`) are stored in the world folder too (`frontline_presets/`), so they move with the map. Presets from the old config folder are still found and can be loaded.
 Teams are not copied because player IDs differ between singleplayer and a server.

@@ -53,8 +53,15 @@ public final class Storage {
 		}
 	}
 
-	private static Path presets() {
+	/** Legacy location (client/server config folder); only read as a fallback. */
+	private static Path legacyPresets() {
 		return dir().resolve("presets");
+	}
+
+	/** Presets live in the world folder, so they travel with the map. */
+	private static Path presets() {
+		MinecraftServer s = Game.INSTANCE.server;
+		return s == null ? legacyPresets() : s.getWorldPath(LevelResource.ROOT).resolve("frontline_presets");
 	}
 
 	public static Data load() {
@@ -97,33 +104,42 @@ public final class Storage {
 	}
 
 	public static Data loadPreset(String name) {
-		Path f = presets().resolve(sanitize(name) + ".json");
-		try {
-			if (Files.exists(f)) return GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Data.class);
-		} catch (Exception e) {
-			FrontlineMod.LOGGER.error("Could not load preset", e);
+		String file = sanitize(name) + ".json";
+		for (Path dirPath : List.of(presets(), legacyPresets())) {
+			Path f = dirPath.resolve(file);
+			try {
+				if (Files.exists(f)) return GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Data.class);
+			} catch (Exception e) {
+				FrontlineMod.LOGGER.error("Could not load preset", e);
+			}
 		}
 		return null;
 	}
 
 	public static boolean deletePreset(String name) {
+		String file = sanitize(name) + ".json";
+		boolean deleted = false;
 		try {
-			return Files.deleteIfExists(presets().resolve(sanitize(name) + ".json"));
-		} catch (IOException e) {
-			return false;
+			deleted = Files.deleteIfExists(presets().resolve(file));
+			// a legacy copy of the same name would otherwise reappear in the list
+			deleted |= Files.deleteIfExists(legacyPresets().resolve(file));
+		} catch (IOException ignored) {
 		}
+		return deleted;
 	}
 
 	public static List<String> listPresets() {
-		List<String> out = new ArrayList<>();
-		if (!Files.isDirectory(presets())) return out;
-		try (Stream<Path> s = Files.list(presets())) {
-			s.forEach(p -> {
-				String n = p.getFileName().toString();
-				if (n.endsWith(".json")) out.add(n.substring(0, n.length() - 5));
-			});
-		} catch (IOException ignored) {
+		java.util.TreeSet<String> out = new java.util.TreeSet<>();
+		for (Path dirPath : List.of(presets(), legacyPresets())) {
+			if (!Files.isDirectory(dirPath)) continue;
+			try (Stream<Path> s = Files.list(dirPath)) {
+				s.forEach(p -> {
+					String n = p.getFileName().toString();
+					if (n.endsWith(".json")) out.add(n.substring(0, n.length() - 5));
+				});
+			} catch (IOException ignored) {
+			}
 		}
-		return out;
+		return new ArrayList<>(out);
 	}
 }
