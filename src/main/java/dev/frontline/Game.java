@@ -201,6 +201,19 @@ public final class Game {
 		if (++tickCounter % 10 == 0) drawBorders();
 	}
 
+	private int capLimit() {
+		return Math.max(1, data.captureSeconds * 20);
+	}
+
+	private int holdLimit() {
+		return Math.max(1, data.holdSeconds * 20);
+	}
+
+	/** Team that has fully captured the point (and is holding it), or null. */
+	private Team owner() {
+		return capTeam != null && capTicks >= capLimit() ? capTeam : null;
+	}
+
 	private void logic(CapPoint pt) {
 		int[] count = new int[Team.values().length];
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
