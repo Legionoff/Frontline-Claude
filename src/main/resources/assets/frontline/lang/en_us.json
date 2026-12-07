@@ -33,8 +33,6 @@
   "cmd.center": "%s is now the central point.",
   "cmd.moved": "Point %s moved to position %s.",
   "cmd.time": "Time (%s) set to %s s.",
-  "cmd.swapUp": "Red and Yellow push toward the last point, Blue and Green toward the first.",
-  "cmd.swapDown": "Red and Yellow push toward the first point, Blue and Green toward the last.",
   "cmd.team": "%s player(s) set to: %s",
   "cmd.teamAuto": "%s player(s) distributed between the teams.",
   "cmd.preset.saved": "Preset %s saved.",
@@ -122,5 +120,13 @@
   "item.teamCount": "Teams in game: %s",
   "item.teamCount.lore": "2 = Red and Blue, 3 adds Yellow, 4 adds Green",
   "menu.countsTitle": "Players per team",
-  "menu.countLine": "%s: %s"
+  "menu.countLine": "%s: %s",
+  "menu.sides": "Line ends",
+  "menu.sides.lore": "Which teams guard which end of the line",
+  "side.start": "Start of the line (first point)",
+  "side.start.lore": "These teams push toward the last point",
+  "side.end": "End of the line (last point)",
+  "side.end.lore": "These teams push toward the first point",
+  "side.move": "Click: move to the other end",
+  "cmd.sides": "Start of the line (pushing toward the last point): %s. End of the line (pushing toward the first point): %s."
 }

@@ -54,6 +54,21 @@ public final class Cmds {
 		return Commands.literal(name).requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
 	}
 
+	private static void sidesInfo(CommandContext<CommandSourceStack> c) {
+		String lang = Lang.of(c.getSource());
+		java.util.List<String> start = new java.util.ArrayList<>(), end = new java.util.ArrayList<>();
+		for (Team t : data().activeTeams()) (data().atStart(t) ? start : end).add(Lang.str(lang, t.key));
+		String none = Lang.str(lang, "team.none");
+		ok(c, "cmd.sides", start.isEmpty() ? none : String.join(", ", start), end.isEmpty() ? none : String.join(", ", end));
+	}
+
+	private static int setSide(CommandContext<CommandSourceStack> c, Team t, boolean start) {
+		data().setStart(t, start);
+		Game.INSTANCE.save();
+		sidesInfo(c);
+		return 1;
+	}
+
 	private static int join(CommandContext<CommandSourceStack> c, Team t) {
 		ServerPlayer p = c.getSource().getPlayer();
 		if (p == null) return fail(c, "cmd.notPlayer");
@@ -114,9 +129,16 @@ public final class Cmds {
 		}));
 		fl.then(adminLit("swap").executes(c -> {
 			Game.INSTANCE.swapSides();
-			ok(c, data().redPushesUp ? "cmd.swapUp" : "cmd.swapDown");
+			sidesInfo(c);
 			return 1;
 		}));
+		LiteralArgumentBuilder<CommandSourceStack> side = adminLit("side");
+		for (Team t : Team.values()) {
+			side.then(Commands.literal(t.name().toLowerCase())
+					.then(Commands.literal("start").executes(c -> setSide(c, t, true)))
+					.then(Commands.literal("end").executes(c -> setSide(c, t, false))));
+		}
+		fl.then(side);
 		fl.then(adminLit("time")
 				.then(Commands.literal("capture").then(Commands.argument("seconds", IntegerArgumentType.integer(1, 3600)).executes(c -> {
 					data().captureSeconds = IntegerArgumentType.getInteger(c, "seconds");

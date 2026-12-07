@@ -291,7 +291,7 @@ public final class Game {
 	private void checkHold(int hold, CapPoint pt) {
 		Team winner = owner();
 		if (holdTicks < hold || winner == null) return;
-		boolean up = winner.pushesUp(data.redPushesUp);
+		boolean up = data.atStart(winner);
 		int next = activeIdx + (up ? 1 : -1);
 		if (next < 0 || next >= data.points.size()) {
 			finish(winner);
@@ -471,7 +471,7 @@ public final class Game {
 	// ------------------------------------------------------------------ helpers for editing
 
 	public void swapSides() {
-		data.redPushesUp = !data.redPushesUp;
+		for (Team t : Team.values()) data.setStart(t, !data.atStart(t));
 		save();
 	}
 

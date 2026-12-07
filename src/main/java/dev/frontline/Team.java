@@ -30,14 +30,6 @@ public enum Team {
 		return "item.join" + n.charAt(0) + n.substring(1).toLowerCase();
 	}
 
-	/**
-	 * Direction in which this team pushes the front. Red and Yellow share a direction, Blue and Green the opposite one;
-	 * {@code redUp} says whether the Red/Yellow side pushes toward the last point.
-	 */
-	public boolean pushesUp(boolean redUp) {
-		return (this == RED || this == YELLOW) == redUp;
-	}
-
 	public MutableComponent display(String lang) {
 		return Lang.comp(lang, key).withStyle(fmt);
 	}

@@ -9,7 +9,9 @@ public final class Data {
 	public int captureSeconds = 60;
 	public int holdSeconds = 60;
 	/** true: red starts at point #1 and pushes toward the last point, blue the opposite way. */
-	public boolean redPushesUp = true;
+	public boolean redPushesUp = true; // legacy, only used once to migrate old files to startTeams
+	/** Teams whose base is at the START of the line (first point): they push toward the last point. Others push toward the first. */
+	public List<String> startTeams;
 	/** rollback speed of an abandoned capture / hold bar, relative to the fill speed */
 	public double captureDecay = 0.5;
 	public double holdDecay = 0.5;
@@ -29,10 +31,30 @@ public final class Data {
 		captureSeconds = p.captureSeconds;
 		holdSeconds = p.holdSeconds;
 		redPushesUp = p.redPushesUp;
+		startTeams = p.startTeams == null ? null : new ArrayList<>(p.startTeams);
 		captureDecay = p.captureDecay;
 		holdDecay = p.holdDecay;
 		rollbackAccel = p.rollbackAccel;
 		teamCount = Math.max(2, Math.min(4, p.teamCount));
+	}
+
+	private void ensureSides() {
+		if (startTeams != null) return;
+		startTeams = new ArrayList<>();
+		startTeams.add((redPushesUp ? Team.RED : Team.BLUE).name());
+		startTeams.add((redPushesUp ? Team.YELLOW : Team.GREEN).name());
+	}
+
+	/** true: the team's base is at the first point and it pushes toward the last point. */
+	public boolean atStart(Team t) {
+		ensureSides();
+		return startTeams.contains(t.name());
+	}
+
+	public void setStart(Team t, boolean start) {
+		ensureSides();
+		startTeams.remove(t.name());
+		if (start) startTeams.add(t.name());
 	}
 
 	public boolean isActive(Team t) {

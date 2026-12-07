@@ -14,7 +14,8 @@ Everybody else can only open a small menu (key K or `/frontline menu`) and pick 
 ## Commands (permission: gamemaster)
 - `/cappoint create <name>` · `remove <name>` · `list` · `center <name>` · `move <name> earlier|later`
 - `/cappoint edge <name> pos1|pos2 [x y z]` (without coordinates: your position; height counts). Names with non-ASCII letters or spaces need quotes.
-- `/frontline start|stop|pause|resume|menu|swap`
+- `/frontline start|stop|pause|resume|menu`
+- `/frontline side red|blue|yellow|green start|end` · `/frontline swap` (line ends, see below)
 - `/frontline time capture|hold <seconds>` (default 60 / 60)
 - `/frontline team red|blue|yellow|green|none <players>` · `team auto` · `/frontline teamcount 2|3|4`
 - `/frontline preset save|load|delete|list <name>`
@@ -35,5 +36,8 @@ Teams are not copied because player IDs differ between singleplayer and a server
 ## Teams
 The game runs with 2 (Red, Blue), 3 (+ Yellow) or 4 (+ Green) teams; set the number in the menu (Settings) or with `/frontline teamcount`.
 The team with the most players on the active point captures it; a tie for the lead pauses the capture.
-Red and Yellow push the front toward the last point, Blue and Green toward the first (`/frontline swap` flips both pairs);
+Each team belongs to one end of the line of points: teams at the START (first point) push toward the last point, teams at the END
+push toward the first. By default Red and Yellow are at the start and Blue and Green at the end; change it in the menu
+(Capture points > Line ends) or with `/frontline side`, and `/frontline swap` flips every team.
+Any combination works, e.g. Red and Blue together at one end.
 whoever holds a point for long enough moves the front, and holding the last point of your direction wins the round.

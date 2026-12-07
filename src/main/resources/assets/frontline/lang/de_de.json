@@ -33,8 +33,6 @@
   "cmd.center": "%s ist jetzt der zentrale Punkt.",
   "cmd.moved": "Punkt %s auf Position %s verschoben.",
   "cmd.time": "Zeit (%s) auf %s s gesetzt.",
-  "cmd.swapUp": "Rot und Gelb drängen zum letzten Punkt, Blau und Grün zum ersten.",
-  "cmd.swapDown": "Rot und Gelb drängen zum ersten Punkt, Blau und Grün zum letzten.",
   "cmd.team": "%s Spieler gesetzt auf: %s",
   "cmd.teamAuto": "%s Spieler auf die Teams verteilt.",
   "cmd.preset.saved": "Preset %s gespeichert.",
@@ -122,5 +120,13 @@
   "item.teamCount": "Teams im Spiel: %s",
   "item.teamCount.lore": "2 = Rot und Blau, 3 fügt Gelb hinzu, 4 fügt Grün hinzu",
   "menu.countsTitle": "Spieler pro Team",
-  "menu.countLine": "%s: %s"
+  "menu.countLine": "%s: %s",
+  "menu.sides": "Enden der Linie",
+  "menu.sides.lore": "Welche Teams welches Ende der Linie verteidigen",
+  "side.start": "Anfang der Linie (erster Punkt)",
+  "side.start.lore": "Diese Teams drängen zum letzten Punkt",
+  "side.end": "Ende der Linie (letzter Punkt)",
+  "side.end.lore": "Diese Teams drängen zum ersten Punkt",
+  "side.move": "Klick: auf das andere Ende verschieben",
+  "cmd.sides": "Anfang der Linie (drängt zum letzten Punkt): %s. Ende der Linie (drängt zum ersten Punkt): %s."
 }

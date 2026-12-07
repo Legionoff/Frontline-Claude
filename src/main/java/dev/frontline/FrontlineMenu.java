@@ -29,7 +29,7 @@ import java.util.List;
  * menu for choosing their own team. Permissions are re-checked on every click.
  */
 public final class FrontlineMenu extends ChestMenu {
-	private enum Page { HUB, ROUND, SETTINGS, POINTS, POINT_EDIT, TEAMS, PLAYER }
+	private enum Page { HUB, ROUND, SETTINGS, POINTS, POINT_EDIT, SIDES, TEAMS, PLAYER }
 
 	private static final String PRESET = "default";
 	private static final int POINTS_FIRST = 9;
@@ -164,6 +164,7 @@ public final class FrontlineMenu extends ChestMenu {
 			case SETTINGS -> renderSettings(c, lang);
 			case POINTS -> renderPoints(c, lang);
 			case POINT_EDIT -> renderPointEdit(c, lang);
+			case SIDES -> renderSides(c, lang);
 			case TEAMS -> renderTeams(c, lang);
 			case PLAYER -> renderPlayer(c, lang);
 		}
@@ -191,8 +192,6 @@ public final class FrontlineMenu extends ChestMenu {
 		c.set(20, item(Items.CONCRETE.lime(), Lang.str(lang, "item.start"), ChatFormatting.GREEN));
 		c.set(22, item(Items.CONCRETE.yellow(), Lang.str(lang, g.phase == Game.Phase.PAUSED ? "item.resume" : "item.pause"), ChatFormatting.YELLOW));
 		c.set(24, item(Items.CONCRETE.red(), Lang.str(lang, "item.stop"), ChatFormatting.RED));
-		c.set(31, item(Items.COMPASS, Lang.str(lang, "item.swap"), ChatFormatting.AQUA,
-				Lang.str(lang, g.data.redPushesUp ? "cmd.swapUp" : "cmd.swapDown")));
 		back(c, lang, 49);
 	}
 
@@ -229,6 +228,7 @@ public final class FrontlineMenu extends ChestMenu {
 					Lang.str(lang, "item.point.lore1"), Lang.str(lang, "item.point.lore2"), Lang.str(lang, "item.point.lore3")));
 		}
 		back(c, lang, 49);
+		c.set(48, item(Items.COMPASS, Lang.str(lang, "menu.sides"), ChatFormatting.AQUA, Lang.str(lang, "menu.sides.lore")));
 		c.set(50, item(Items.NETHER_STAR, Lang.str(lang, "item.createPoint"), ChatFormatting.GOLD));
 	}
 
@@ -250,6 +250,47 @@ public final class FrontlineMenu extends ChestMenu {
 		c.set(28, item(Items.ARROW, Lang.str(lang, "item.moveEarlier"), ChatFormatting.WHITE));
 		c.set(30, item(Items.SPECTRAL_ARROW, Lang.str(lang, "item.moveLater"), ChatFormatting.WHITE));
 		back(c, lang, 49);
+	}
+
+	private static int sideRow(int teamIndex) {
+		return (2 + teamIndex) * 9;
+	}
+
+	/** Which teams are responsible for the start / the end of the line of points. */
+	private void renderSides(ContainerSetter c, String lang) {
+		Data d = Game.INSTANCE.data;
+		c.set(4, item(Items.COMPASS, Lang.str(lang, "menu.sides"), ChatFormatting.AQUA, Lang.str(lang, "menu.sides.lore")));
+		c.set(11, item(Items.CONCRETE.lime(), Lang.str(lang, "side.start"), ChatFormatting.GREEN, Lang.str(lang, "side.start.lore")));
+		c.set(15, item(Items.CONCRETE.red(), Lang.str(lang, "side.end"), ChatFormatting.RED, Lang.str(lang, "side.end.lore")));
+		List<Team> teams = d.activeTeams();
+		for (int i = 0; i < teams.size(); i++) {
+			Team t = teams.get(i);
+			ItemStack s = item(banner(t), Lang.str(lang, t.key), t.fmt, Lang.str(lang, "side.move"));
+			c.set(sideRow(i) + (d.atStart(t) ? 2 : 6), s);
+		}
+		c.set(45, item(Items.ENDER_PEARL, Lang.str(lang, "item.swap"), ChatFormatting.AQUA));
+		back(c, lang, 49);
+	}
+
+	private void clickSides(ServerPlayer sp, int slot, String lang) {
+		Game g = Game.INSTANCE;
+		Data d = g.data;
+		if (slot == 49) {
+			page = Page.POINTS;
+			return;
+		}
+		if (slot == 45) {
+			g.swapSides();
+			return;
+		}
+		List<Team> teams = d.activeTeams();
+		for (int i = 0; i < teams.size(); i++) {
+			if (slot == sideRow(i) + 2 || slot == sideRow(i) + 6) {
+				d.setStart(teams.get(i), !d.atStart(teams.get(i)));
+				g.save();
+				return;
+			}
+		}
 	}
 
 	private List<ServerPlayer> sortedPlayers() {
@@ -341,6 +382,7 @@ public final class FrontlineMenu extends ChestMenu {
 			case SETTINGS -> clickSettings(sp, slotId, button, lang);
 			case POINTS -> clickPoints(sp, slotId, button, input, lang);
 			case POINT_EDIT -> clickPointEdit(sp, slotId, lang);
+			case SIDES -> clickSides(sp, slotId, lang);
 			case TEAMS -> clickTeams(sp, slotId, button, input);
 			default -> { }
 		}
@@ -375,7 +417,6 @@ public final class FrontlineMenu extends ChestMenu {
 				else g.pause();
 			}
 			case 24 -> g.stop();
-			case 31 -> g.swapSides();
 			case 49 -> page = Page.HUB;
 			default -> { }
 		}
@@ -415,6 +456,10 @@ public final class FrontlineMenu extends ChestMenu {
 		Data d = g.data;
 		if (slot == 49) {
 			page = Page.HUB;
+			return;
+		}
+		if (slot == 48) {
+			page = Page.SIDES;
 			return;
 		}
 		if (slot == 50) {
