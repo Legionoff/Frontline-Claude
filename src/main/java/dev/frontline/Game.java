@@ -190,28 +190,15 @@ public final class Game {
 
 	public void tick() {
 		if (server == null) return;
-		if (phase == Phase.STOPPED) return;
-		CapPoint pt = data.points.isEmpty() ? null : data.points.get(Math.min(activeIdx, data.points.size() - 1));
-		if (pt == null || !pt.complete()) return;
-
-		if (phase == Phase.RUNNING) logic(pt);
-		if (phase == Phase.STOPPED) return; // the round ended in this tick: keep the bar hidden
-		updateBars(pt);
-		tickCounter++;
-		if (tickCounter % 10 == 0) drawBorders();
-	}
-
-	private int capLimit() {
-		return Math.max(1, data.captureSeconds * 20);
-	}
-
-	private int holdLimit() {
-		return Math.max(1, data.holdSeconds * 20);
-	}
-
-	/** Team that has fully captured the point (and is holding it), or null. */
-	private Team owner() {
-		return capTeam != null && capTicks >= capLimit() ? capTeam : null;
+		if (phase != Phase.STOPPED) {
+			CapPoint pt = data.points.isEmpty() ? null : data.points.get(Math.min(activeIdx, data.points.size() - 1));
+			if (pt != null && pt.complete()) {
+				if (phase == Phase.RUNNING) logic(pt);
+				if (phase != Phase.STOPPED) updateBars(pt); // if the round ended in this tick the bar stays hidden
+			}
+		}
+		// outlines are drawn always (also between rounds), so points can be checked while setting them up
+		if (++tickCounter % 10 == 0) drawBorders();
 	}
 
 	private void logic(CapPoint pt) {
@@ -402,15 +389,19 @@ public final class Game {
 
 	// ------------------------------------------------------------------ borders
 
+	private static final double DRAW_RANGE = 48.0;
+
 	private void drawBorders() {
 		for (int i = 0; i < data.points.size(); i++) {
 			CapPoint pt = data.points.get(i);
 			if (!pt.complete()) continue;
 			ServerLevel level = findLevel(pt.dim);
-			if (level == null) continue;
+			if (level == null || level.players().isEmpty()) continue;
 			int rgb;
-			if (i != activeIdx) {
-				rgb = 0x555555;
+			if (phase == Phase.STOPPED) {
+				rgb = 0xDDDDDD;
+			} else if (i != activeIdx) {
+				rgb = 0x9A9A9A;
 			} else if (contested || phase == Phase.PAUSED) {
 				rgb = 0x888888;
 			} else if (owner() != null) {
@@ -431,19 +422,41 @@ public final class Game {
 		return null;
 	}
 
+	/**
+	 * Draws the bottom edge of the point plus the four vertical corner lines (so the area stays visible even when
+	 * the bottom edge is inside the ground). Particles are sent per player and only near that player.
+	 */
 	private void drawRect(ServerLevel level, CapPoint pt, int rgb) {
 		DustParticleOptions opt = new DustParticleOptions(rgb, 1.4f);
 		double y = pt.minY() + 0.15;
-		double x0 = pt.minX(), x1 = pt.maxX(), z0 = pt.minZ(), z1 = pt.maxZ();
-		double perimeter = 2 * ((x1 - x0) + (z1 - z0));
-		double step = Math.max(1.0, perimeter / 240.0);
-		for (double x = x0; x <= x1; x += step) {
-			level.sendParticles(opt, x, y, z0, 1, 0, 0, 0, 0);
-			level.sendParticles(opt, x, y, z1, 1, 0, 0, 0, 0);
+		double x0 = pt.minX(), x1 = pt.maxX(), z0 = pt.minZ(), z1 = pt.maxZ(), top = pt.maxY();
+		for (ServerPlayer p : level.players()) {
+			double dx = Math.max(Math.max(x0 - p.getX(), 0), p.getX() - x1);
+			double dz = Math.max(Math.max(z0 - p.getZ(), 0), p.getZ() - z1);
+			if (dx * dx + dz * dz > DRAW_RANGE * DRAW_RANGE) continue;
+			line(level, p, opt, x0, y, z0, x1, y, z0, 1.0);
+			line(level, p, opt, x0, y, z1, x1, y, z1, 1.0);
+			line(level, p, opt, x0, y, z0, x0, y, z1, 1.0);
+			line(level, p, opt, x1, y, z0, x1, y, z1, 1.0);
+			line(level, p, opt, x0, y, z0, x0, top, z0, 2.0);
+			line(level, p, opt, x1, y, z0, x1, top, z0, 2.0);
+			line(level, p, opt, x0, y, z1, x0, top, z1, 2.0);
+			line(level, p, opt, x1, y, z1, x1, top, z1, 2.0);
 		}
-		for (double z = z0; z <= z1; z += step) {
-			level.sendParticles(opt, x0, y, z, 1, 0, 0, 0, 0);
-			level.sendParticles(opt, x1, y, z, 1, 0, 0, 0, 0);
+	}
+
+	private void line(ServerLevel level, ServerPlayer p, DustParticleOptions opt,
+			double ax, double ay, double az, double bx, double by, double bz, double step) {
+		double len = Math.max(Math.abs(bx - ax), Math.max(Math.abs(by - ay), Math.abs(bz - az)));
+		int n = Math.max(1, (int) Math.ceil(len / step));
+		double r2 = DRAW_RANGE * DRAW_RANGE;
+		for (int i = 0; i <= n; i++) {
+			double t = i / (double) n;
+			double x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
+			double ddx = x - p.getX(), ddy = y - p.getY(), ddz = z - p.getZ();
+			if (ddx * ddx + ddy * ddy + ddz * ddz > r2) continue;
+			// override the 32-block limit and ignore the "minimal particles" setting
+			level.sendParticles(p, opt, true, true, x, y, z, 1, 0, 0, 0, 0);
 		}
 	}
 
