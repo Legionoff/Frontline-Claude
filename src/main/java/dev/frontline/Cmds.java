@@ -57,6 +57,7 @@ public final class Cmds {
 	private static int join(CommandContext<CommandSourceStack> c, Team t) {
 		ServerPlayer p = c.getSource().getPlayer();
 		if (p == null) return fail(c, "cmd.notPlayer");
+		if (t != null && !data().isActive(t)) return fail(c, "cmd.team.disabled", Lang.str(Lang.of(p), t.key));
 		Game.INSTANCE.setTeam(p, t);
 		String lang = Lang.of(p);
 		p.sendSystemMessage(t == null ? Lang.comp(lang, "cmd.left") : Lang.comp(lang, "cmd.joined", t.display(lang)));
@@ -88,12 +89,19 @@ public final class Cmds {
 		fl.then(Commands.literal("join")
 				.then(Commands.literal("red").executes(x -> join(x, Team.RED)))
 				.then(Commands.literal("blue").executes(x -> join(x, Team.BLUE)))
+				.then(Commands.literal("yellow").executes(x -> join(x, Team.YELLOW)))
+				.then(Commands.literal("green").executes(x -> join(x, Team.GREEN)))
 				.then(Commands.literal("leave").executes(x -> join(x, null))));
 		fl.then(adminLit("reload").executes(c -> {
 			if (!Game.INSTANCE.reloadWorld()) return fail(c, "cmd.reload.missing");
 			ok(c, "cmd.reload.done", data().points.size());
 			return 1;
 		}));
+		fl.then(adminLit("teamcount").then(Commands.argument("count", IntegerArgumentType.integer(2, 4)).executes(x -> {
+			Game.INSTANCE.setTeamCount(IntegerArgumentType.getInteger(x, "count"));
+			ok(x, "cmd.teamCount", data().teamCount);
+			return 1;
+		})));
 		fl.then(adminLit("start").executes(Cmds::start));
 		fl.then(adminLit("stop").executes(c -> { Game.INSTANCE.stop(); return 1; }));
 		fl.then(adminLit("pause").executes(c -> { Game.INSTANCE.pause(); return 1; }));
@@ -125,6 +133,8 @@ public final class Cmds {
 		fl.then(adminLit("team")
 				.then(Commands.literal("red").then(Commands.argument("targets", EntityArgument.players()).executes(c -> team(c, Team.RED))))
 				.then(Commands.literal("blue").then(Commands.argument("targets", EntityArgument.players()).executes(c -> team(c, Team.BLUE))))
+				.then(Commands.literal("yellow").then(Commands.argument("targets", EntityArgument.players()).executes(c -> team(c, Team.YELLOW))))
+				.then(Commands.literal("green").then(Commands.argument("targets", EntityArgument.players()).executes(c -> team(c, Team.GREEN))))
 				.then(Commands.literal("none").then(Commands.argument("targets", EntityArgument.players()).executes(c -> team(c, null))))
 				.then(Commands.literal("auto").executes(c -> {
 					int n = Game.INSTANCE.autoBalance();
@@ -255,8 +265,9 @@ public final class Cmds {
 
 	private static int team(CommandContext<CommandSourceStack> c, Team t) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
 		Collection<ServerPlayer> players = EntityArgument.getPlayers(c, "targets");
-		for (ServerPlayer p : players) Game.INSTANCE.setTeam(p, t);
 		String lang = Lang.of(c.getSource());
+		if (t != null && !data().isActive(t)) return fail(c, "cmd.team.disabled", Lang.str(lang, t.key));
+		for (ServerPlayer p : players) Game.INSTANCE.setTeam(p, t);
 		Component tn = t == null ? Component.literal(Lang.str(lang, "team.none")) : t.display(lang);
 		ok(c, "cmd.team", players.size(), tn);
 		return players.size();

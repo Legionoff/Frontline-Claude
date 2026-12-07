@@ -6,7 +6,9 @@ import net.minecraft.world.BossEvent;
 
 public enum Team {
 	RED(ChatFormatting.RED, BossEvent.BossBarColor.RED, 0xFF3030, 0xFF9090, "team.red"),
-	BLUE(ChatFormatting.BLUE, BossEvent.BossBarColor.BLUE, 0x3050FF, 0x90B0FF, "team.blue");
+	BLUE(ChatFormatting.BLUE, BossEvent.BossBarColor.BLUE, 0x3050FF, 0x90B0FF, "team.blue"),
+	YELLOW(ChatFormatting.YELLOW, BossEvent.BossBarColor.YELLOW, 0xFFD020, 0xFFE890, "team.yellow"),
+	GREEN(ChatFormatting.GREEN, BossEvent.BossBarColor.GREEN, 0x30C030, 0x90E090, "team.green");
 
 	public final ChatFormatting fmt;
 	public final BossEvent.BossBarColor barColor;
@@ -22,8 +24,18 @@ public enum Team {
 		this.key = key;
 	}
 
-	public Team other() {
-		return this == RED ? BLUE : RED;
+	/** Translation key of the "join this team" button. */
+	public String joinKey() {
+		String n = name();
+		return "item.join" + n.charAt(0) + n.substring(1).toLowerCase();
+	}
+
+	/**
+	 * Direction in which this team pushes the front. Red and Yellow share a direction, Blue and Green the opposite one;
+	 * {@code redUp} says whether the Red/Yellow side pushes toward the last point.
+	 */
+	public boolean pushesUp(boolean redUp) {
+		return (this == RED || this == YELLOW) == redUp;
 	}
 
 	public MutableComponent display(String lang) {

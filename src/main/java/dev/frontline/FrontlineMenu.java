@@ -175,9 +175,12 @@ public final class FrontlineMenu extends ChestMenu {
 		c.set(21, item(Items.BEACON, Lang.str(lang, "menu.hub.points"), ChatFormatting.GOLD, Lang.str(lang, "menu.hub.points.lore")));
 		c.set(23, item(banner(null), Lang.str(lang, "menu.hub.teams"), ChatFormatting.AQUA, Lang.str(lang, "menu.hub.teams.lore")));
 		c.set(25, item(Items.COMPARATOR, Lang.str(lang, "menu.hub.settings"), ChatFormatting.LIGHT_PURPLE, Lang.str(lang, "menu.hub.settings.lore")));
-		c.set(38, item(banner(Team.RED), Lang.str(lang, "item.joinRed"), ChatFormatting.RED));
-		c.set(40, item(banner(null), Lang.str(lang, "item.leave"), ChatFormatting.WHITE));
-		c.set(42, item(banner(Team.BLUE), Lang.str(lang, "item.joinBlue"), ChatFormatting.BLUE));
+		List<Team> teams = Game.INSTANCE.data.activeTeams();
+		for (int i = 0; i < teams.size(); i++) {
+			Team t = teams.get(i);
+			c.set(37 + i, item(banner(t), Lang.str(lang, t.joinKey()), t.fmt));
+		}
+		c.set(43, item(banner(null), Lang.str(lang, "item.leave"), ChatFormatting.WHITE));
 	}
 
 	private void renderRound(ContainerSetter c, String lang) {
@@ -204,6 +207,8 @@ public final class FrontlineMenu extends ChestMenu {
 		c.set(29, item(Items.REPEATER, Lang.str(lang, "item.capDecay", fmt(d.captureDecay)), ChatFormatting.WHITE, Lang.str(lang, "item.capDecay.lore"), l1, l2));
 		c.set(31, item(Items.COMPARATOR, Lang.str(lang, "item.holdDecay", fmt(d.holdDecay)), ChatFormatting.WHITE, Lang.str(lang, "item.holdDecay.lore"), l1, l2));
 		c.set(33, item(Items.SUGAR, Lang.str(lang, "item.rollbackAccel", fmt(d.rollbackAccel)), ChatFormatting.AQUA, Lang.str(lang, "item.rollbackAccel.lore"), l1, l2));
+		c.set(22, item(banner(null), Lang.str(lang, "item.teamCount", d.teamCount), ChatFormatting.AQUA,
+				Lang.str(lang, "item.teamCount.lore"), l1, l2));
 		c.set(38, item(Items.WRITABLE_BOOK, Lang.str(lang, "item.savePreset", PRESET), ChatFormatting.GOLD));
 		c.set(42, item(Items.BOOK, Lang.str(lang, "item.loadPreset", PRESET), ChatFormatting.GOLD));
 		back(c, lang, 49);
@@ -266,10 +271,22 @@ public final class FrontlineMenu extends ChestMenu {
 		}
 		if (teamPage > 0) c.set(45, item(Items.ARROW, Lang.str(lang, "item.page.prev"), ChatFormatting.YELLOW));
 		if (teamPage < maxPage) c.set(53, item(Items.ARROW, Lang.str(lang, "item.page.next"), ChatFormatting.YELLOW));
-		c.set(46, item(Items.PAPER, Lang.str(lang, "menu.counts", g.count(Team.RED), g.count(Team.BLUE), g.count(null)), ChatFormatting.WHITE));
+		List<String> lines = new ArrayList<>();
+		for (Team t : g.data.activeTeams()) lines.add(Lang.str(lang, "menu.countLine", teamName(lang, t), g.count(t)));
+		lines.add(Lang.str(lang, "menu.countLine", teamName(lang, null), g.count(null)));
+		c.set(46, item(Items.PAPER, Lang.str(lang, "menu.countsTitle"), ChatFormatting.WHITE, lines.toArray(new String[0])));
 		c.set(47, item(Items.ENDER_EYE, Lang.str(lang, "item.auto"), ChatFormatting.LIGHT_PURPLE));
 		c.set(48, item(Items.BARRIER, Lang.str(lang, "item.clearTeams"), ChatFormatting.RED));
 		back(c, lang, 49);
+	}
+
+	/** Slots of the team buttons in the small player menu (3 rows) for the given number of teams. */
+	private static int[] playerSlots(int n) {
+		return switch (n) {
+			case 2 -> new int[]{11, 15};
+			case 3 -> new int[]{11, 13, 15};
+			default -> new int[]{10, 12, 14, 16};
+		};
 	}
 
 	private void renderPlayer(ContainerSetter c, String lang) {
@@ -277,9 +294,13 @@ public final class FrontlineMenu extends ChestMenu {
 		Team mine = g.teamOf(viewer);
 		c.set(4, item(Items.NETHER_STAR, Lang.str(lang, "menu.titlePlayer"), ChatFormatting.GOLD,
 				Lang.str(lang, "menu.yourTeam", teamName(lang, mine)), stateText(lang)));
-		c.set(11, item(banner(Team.RED), Lang.str(lang, "item.joinRed"), ChatFormatting.RED, Lang.str(lang, "menu.playersCount", g.count(Team.RED))));
-		c.set(13, item(banner(null), Lang.str(lang, "item.leave"), ChatFormatting.WHITE));
-		c.set(15, item(banner(Team.BLUE), Lang.str(lang, "item.joinBlue"), ChatFormatting.BLUE, Lang.str(lang, "menu.playersCount", g.count(Team.BLUE))));
+		List<Team> teams = g.data.activeTeams();
+		int[] slots = playerSlots(teams.size());
+		for (int i = 0; i < teams.size(); i++) {
+			Team t = teams.get(i);
+			c.set(slots[i], item(banner(t), Lang.str(lang, t.joinKey()), t.fmt, Lang.str(lang, "menu.playersCount", g.count(t))));
+		}
+		c.set(22, item(banner(null), Lang.str(lang, "item.leave"), ChatFormatting.WHITE));
 	}
 
 	// ------------------------------------------------------------------ interaction
@@ -297,12 +318,10 @@ public final class FrontlineMenu extends ChestMenu {
 		String lang = Lang.of(sp);
 
 		if (page == Page.PLAYER) {
-			switch (slotId) {
-				case 11 -> join(sp, Team.RED);
-				case 13 -> join(sp, null);
-				case 15 -> join(sp, Team.BLUE);
-				default -> { }
-			}
+			List<Team> teams = Game.INSTANCE.data.activeTeams();
+			int[] slots = playerSlots(teams.size());
+			if (slotId == 22) join(sp, null);
+			else for (int i = 0; i < slots.length; i++) if (slots[i] == slotId) join(sp, teams.get(i));
 			refresh();
 			broadcastChanges();
 			return;
@@ -333,10 +352,12 @@ public final class FrontlineMenu extends ChestMenu {
 			case 21 -> page = Page.POINTS;
 			case 23 -> { page = Page.TEAMS; teamPage = 0; }
 			case 25 -> page = Page.SETTINGS;
-			case 38 -> join(sp, Team.RED);
-			case 40 -> join(sp, null);
-			case 42 -> join(sp, Team.BLUE);
-			default -> { }
+			case 43 -> join(sp, null);
+			default -> {
+				List<Team> teams = Game.INSTANCE.data.activeTeams();
+				int i = slot - 37;
+				if (i >= 0 && i < teams.size()) join(sp, teams.get(i));
+			}
 		}
 	}
 
@@ -369,6 +390,10 @@ public final class FrontlineMenu extends ChestMenu {
 			case 29 -> d.captureDecay = cycleDecay(d.captureDecay, button != 1);
 			case 31 -> d.holdDecay = cycleDecay(d.holdDecay, button != 1);
 			case 33 -> d.rollbackAccel = cycle(d.rollbackAccel, button != 1, 2, 10);
+			case 22 -> {
+				int n = d.teamCount + (button == 1 ? -1 : 1);
+				g.setTeamCount(n > 4 ? 2 : (n < 2 ? 4 : n));
+			}
 			case 38 -> {
 				Storage.savePreset(d, PRESET);
 				sp.sendSystemMessage(Lang.comp(lang, "cmd.preset.saved", PRESET));
@@ -458,6 +483,15 @@ public final class FrontlineMenu extends ChestMenu {
 		}
 	}
 
+	/** none -> Red -> Blue -> ... -> none (forward) or the reverse way. */
+	private static Team cycleTeam(Team cur, boolean forward) {
+		List<Team> teams = Game.INSTANCE.data.activeTeams();
+		int n = teams.size() + 1;                       // index 0 is "no team"
+		int i = cur == null ? 0 : teams.indexOf(cur) + 1;
+		i = (i + (forward ? 1 : n - 1)) % n;
+		return i == 0 ? null : teams.get(i - 1);
+	}
+
 	private void clickTeams(ServerPlayer sp, int slot, int button, ContainerInput input) {
 		Game g = Game.INSTANCE;
 		String lang = Lang.of(sp);
@@ -467,9 +501,8 @@ public final class FrontlineMenu extends ChestMenu {
 			if (idx >= players.size()) return;
 			ServerPlayer target = players.get(idx);
 			Team t;
-			if (input == ContainerInput.QUICK_MOVE) t = null;   // shift + click: no team
-			else if (button == 1) t = Team.BLUE;                // right click
-			else t = Team.RED;                                  // left click
+			if (input == ContainerInput.QUICK_MOVE) t = null;                    // shift + click: no team
+			else t = cycleTeam(g.teamOf(target), button != 1);                   // left: next team, right: previous
 			if (target == sp) join(sp, t);
 			else {
 				g.setTeam(target, t);

@@ -16,7 +16,7 @@ Everybody else can only open a small menu (key K or `/frontline menu`) and pick 
 - `/cappoint edge <name> pos1|pos2 [x y z]` (without coordinates: your position; height counts). Names with non-ASCII letters or spaces need quotes.
 - `/frontline start|stop|pause|resume|menu|swap`
 - `/frontline time capture|hold <seconds>` (default 60 / 60)
-- `/frontline team red|blue|none <players>` · `team auto`
+- `/frontline team red|blue|yellow|green|none <players>` · `team auto` · `/frontline teamcount 2|3|4`
 - `/frontline preset save|load|delete|list <name>`
 
 Points are ordered from the Red base (first) to the Blue base (last); the central point is where the round starts.
@@ -31,3 +31,9 @@ Points, their coordinates, the central point, times and rollback settings are st
 when the server starts. If you replace the file while the server runs, use `/frontline reload`.
 Presets (`/frontline preset ...`) are stored in the world folder too (`frontline_presets/`), so they move with the map. Presets from the old config folder are still found and can be loaded.
 Teams are not copied because player IDs differ between singleplayer and a server.
+
+## Teams
+The game runs with 2 (Red, Blue), 3 (+ Yellow) or 4 (+ Green) teams; set the number in the menu (Settings) or with `/frontline teamcount`.
+The team with the most players on the active point captures it; a tie for the lead pauses the capture.
+Red and Yellow push the front toward the last point, Blue and Green toward the first (`/frontline swap` flips both pairs);
+whoever holds a point for long enough moves the front, and holding the last point of your direction wins the round.

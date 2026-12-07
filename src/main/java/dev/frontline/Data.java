@@ -15,6 +15,8 @@ public final class Data {
 	public double holdDecay = 0.5;
 	/** extra multiplier for the rollback while the enemy has the numerical superiority */
 	public double rollbackAccel = 2.0;
+	/** how many teams take part (2..4): Red, Blue, then Yellow, Green */
+	public int teamCount = 2;
 	public String center;
 	public List<CapPoint> points = new ArrayList<>();
 	/** player UUID -> team name */
@@ -30,6 +32,17 @@ public final class Data {
 		captureDecay = p.captureDecay;
 		holdDecay = p.holdDecay;
 		rollbackAccel = p.rollbackAccel;
+		teamCount = Math.max(2, Math.min(4, p.teamCount));
+	}
+
+	public boolean isActive(Team t) {
+		return t != null && t.ordinal() < Math.max(2, Math.min(4, teamCount));
+	}
+
+	public List<Team> activeTeams() {
+		List<Team> l = new ArrayList<>();
+		for (Team t : Team.values()) if (isActive(t)) l.add(t);
+		return l;
 	}
 
 	public CapPoint find(String name) {

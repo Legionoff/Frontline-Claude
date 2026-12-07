@@ -89,7 +89,8 @@ public final class Game {
 	// ------------------------------------------------------------------ teams
 
 	public Team teamOf(ServerPlayer p) {
-		return Team.parse(data.teams.get(p.getUUID().toString()));
+		Team t = Team.parse(data.teams.get(p.getUUID().toString()));
+		return data.isActive(t) ? t : null;
 	}
 
 	public void setTeam(ServerPlayer p, Team t) {
@@ -112,10 +113,21 @@ public final class Game {
 	public int autoBalance() {
 		List<ServerPlayer> players = new ArrayList<>(server.getPlayerList().getPlayers());
 		Collections.shuffle(players);
+		List<Team> teams = data.activeTeams();
 		int i = 0;
 		for (ServerPlayer p : players) {
-			data.teams.put(p.getUUID().toString(), (i++ % 2 == 0 ? Team.RED : Team.BLUE).name());
+			data.teams.put(p.getUUID().toString(), teams.get(i++ % teams.size()).name());
 		}
+		save();
+		return players.size();
+	}
+
+	/** Sets how many teams play (2..4); players of the teams that drop out are removed from their team. */
+	public void setTeamCount(int n) {
+		data.teamCount = Math.max(2, Math.min(4, n));
+		data.teams.values().removeIf(name -> !data.isActive(Team.parse(name)));
+		save();
+	}
 		save();
 		return players.size();
 	}
@@ -206,20 +218,31 @@ public final class Game {
 	}
 
 	private void logic(CapPoint pt) {
-		int red = 0, blue = 0;
+		int[] count = new int[Team.values().length];
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			if (p.isSpectator() || !p.isAlive()) continue;
 			Team t = teamOf(p);
 			if (t == null) continue;
 			String dim = p.level().dimension().toString();
 			if (!pt.contains(dim, p.getX(), p.getY(), p.getZ())) continue;
-			if (t == Team.RED) red++;
-			else blue++;
+			count[t.ordinal()]++;
 		}
-		contested = red > 0 && red == blue;
+		// the team with the most players on the point has the superiority; a tie for the lead pauses everything
+		int max = 0;
+		for (int v : count) max = Math.max(max, v);
+		Team sup = null;
+		int leaders = 0;
+		if (max > 0) {
+			for (Team t : Team.values()) {
+				if (count[t.ordinal()] == max) {
+					leaders++;
+					sup = t;
+				}
+			}
+		}
+		contested = leaders > 1;
 		if (contested) return;
-
-		Team sup = red > blue ? Team.RED : (blue > red ? Team.BLUE : null);
+		if (leaders == 0) sup = null;
 		int cap = capLimit();
 		int hold = holdLimit();
 
@@ -271,7 +294,7 @@ public final class Game {
 	private void checkHold(int hold, CapPoint pt) {
 		Team winner = owner();
 		if (holdTicks < hold || winner == null) return;
-		boolean up = (winner == Team.RED) == data.redPushesUp;
+		boolean up = winner.pushesUp(data.redPushesUp);
 		int next = activeIdx + (up ? 1 : -1);
 		if (next < 0 || next >= data.points.size()) {
 			finish(winner);
