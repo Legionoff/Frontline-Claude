@@ -123,6 +123,8 @@ public final class FrontlineMenu extends ChestMenu {
 	private static ItemLike banner(Team t) {
 		if (t == Team.RED) return Items.BANNER.red();
 		if (t == Team.BLUE) return Items.BANNER.blue();
+		if (t == Team.YELLOW) return Items.BANNER.yellow();
+		if (t == Team.GREEN) return Items.BANNER.green();
 		return Items.BANNER.white();
 	}
 

@@ -128,9 +128,6 @@ public final class Game {
 		data.teams.values().removeIf(name -> !data.isActive(Team.parse(name)));
 		save();
 	}
-		save();
-		return players.size();
-	}
 
 	// ------------------------------------------------------------------ round control
 
