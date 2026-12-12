@@ -137,7 +137,6 @@ public final class Deploy {
 
 	private void clean(ServerPlayer p) {
 		cmd(null, "effect clear " + p.getUUID());
-		p.setInvulnerable(false);
 		p.setNoGravity(false);
 	}
 
@@ -170,7 +169,7 @@ public final class Deploy {
 		cmd(null, "effect clear " + u);
 		cmd(null, "effect give " + u + " minecraft:invisibility infinite 0 true");
 		cmd(null, "effect give " + u + " minecraft:slowness infinite 9 true");
-		p.setInvulnerable(true);
+		cmd(null, "effect give " + u + " minecraft:resistance infinite 4 true"); // immune to damage while watching the map
 		p.setNoGravity(true);
 		p.setHealth(p.getMaxHealth());
 		p.clearFire();
@@ -356,6 +355,6 @@ public final class Deploy {
 		if (wait > 0) msg = RLang.comp(lang, "deploy.bar.wait", (wait + 19) / 20);
 		else if (def == null) msg = RLang.comp(lang, "deploy.bar.none");
 		else msg = RLang.comp(lang, "deploy.bar.ready", def.name);
-		p.displayClientMessage(msg, true);
+		p.sendSystemMessage(msg, true);
 	}
 }
