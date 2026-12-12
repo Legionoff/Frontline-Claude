@@ -6,3 +6,8 @@ run/
 .vscode/
 bin/
 out/
+
+# respawn add-on
+respawn/build/
+respawn/.gradle/
+respawn/run/

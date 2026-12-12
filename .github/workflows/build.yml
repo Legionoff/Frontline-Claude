@@ -33,11 +33,26 @@ jobs:
         with:
           name: frontline-gamemode
           path: build/libs/*.jar
+      - name: Build Frontline Respawn (add-on mod, needs the jar above)
+        run: gradle -p respawn build --stacktrace
+      - name: Respawn server smoke test (both mods together)
+        run: |
+          mkdir -p respawn/run && echo "eula=true" > respawn/run/eula.txt
+          printf 'cappoint create A\ncappoint create B\nfrespawn observer set 0 100 0 0 30\nfrespawn spawn add red A 1 64 1 0 0\nfrespawn spawn add red A 2 64 2 90 0\nfrespawn spawn add blue B 5 64 5 0 0\nfrespawn spawn list\nfrespawn set delay 5\nfrespawn set protect 2\nfrespawn set onlyround true\nfrespawn set roundstart false\nfrespawn status\nfrespawn class list\nfrespawn spawn clear red A\nfrespawn observer clear\nfrespawn reload\nstop\n' > /tmp/rcmds.txt
+          (sleep 90; cat /tmp/rcmds.txt; sleep 25) | timeout 400 gradle -p respawn runServer --no-daemon 2>&1 | tee /tmp/rserver.log || true
+          grep -q "Frontline Respawn loaded" /tmp/rserver.log
+          grep -q "Item codec self test: ok" /tmp/rserver.log
+          ! grep -E "Exception|ERROR" /tmp/rserver.log | grep -vi "WARN" | grep -i "respawn"
+          grep -E "Observation point set|spawn point added|Observation point:" /tmp/rserver.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontline-respawn
+          path: respawn/build/libs/*.jar
       - name: Publish rolling release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          rm -f build/libs/*-sources.jar
+          rm -f build/libs/*-sources.jar respawn/build/libs/*-sources.jar
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest build/libs/*.jar --title "Latest build" --notes "Automatic build from main ($GITHUB_SHA)"
+          gh release create latest build/libs/*.jar respawn/build/libs/*.jar --title "Latest build" --notes "Automatic build from main ($GITHUB_SHA)"

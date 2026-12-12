@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "frontline_respawn",
+  "version": "${version}",
+  "name": "Frontline Respawn",
+  "description": "Deploy screen for Frontline Gamemode: per-sector team spawn points, an observation point and selectable classes.",
+  "authors": ["Legionoff"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.frontline.respawn.RespawnMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "frontline": ">=1.1.0"
+  }
+}
