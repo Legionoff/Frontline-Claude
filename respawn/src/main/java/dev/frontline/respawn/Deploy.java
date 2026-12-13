@@ -55,7 +55,7 @@ public final class Deploy {
 		data = RStorage.load(s);
 		states.clear();
 		lastPhase = Game.INSTANCE.phase;
-		Game.INSTANCE.ignoredPlayers = p -> states.containsKey(p.getUUID());
+		Game.INSTANCE.ignoredPlayers = p -> data.ignoreInCapture && states.containsKey(p.getUUID());
 	}
 
 	public void onStop() {
@@ -73,6 +73,18 @@ public final class Deploy {
 			if (states.containsKey(p.getUUID())) release(p);
 		}
 		data = RStorage.load(server);
+	}
+
+	/** Takes everybody off the deploy screen. @return how many players were released */
+	public int releaseAll() {
+		int n = 0;
+		for (ServerPlayer p : new ArrayList<>(server.getPlayerList().getPlayers())) {
+			if (states.containsKey(p.getUUID())) {
+				release(p);
+				n++;
+			}
+		}
+		return n;
 	}
 
 	public boolean isDeploying(ServerPlayer p) {
@@ -158,7 +170,7 @@ public final class Deploy {
 		st.menuShown = false;
 		Team team = Game.INSTANCE.teamOf(p);
 		ClassDef last = data.findClass(data.lastClass.get(id));
-		if (st.selected == null && last != null && last.allows(team)) st.selected = last.name;
+		if (data.rememberClass && st.selected == null && last != null && last.allows(team)) st.selected = last.name;
 		if (!data.deploying.containsKey(id)) {
 			data.deploying.put(id, Pos.of(p));
 			save();
@@ -212,7 +224,7 @@ public final class Deploy {
 		String id = p.getUUID().toString();
 		states.remove(p.getUUID());
 		data.deploying.remove(id);
-		data.lastClass.put(id, def.name);
+		if (data.rememberClass) data.lastClass.put(id, def.name);
 		save();
 
 		String u = p.getUUID().toString();

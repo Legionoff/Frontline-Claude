@@ -30,16 +30,19 @@ public final class DeployMenu extends ChestMenu {
 	private static final int SLOT_DEPLOY = 49;
 
 	private final ServerPlayer viewer;
+	private final boolean preview;
+	private String previewSelected;
 	private final Container container;
 	private final List<ClassDef> classes;
 	private final List<ItemStack> icons = new ArrayList<>();
 	private final List<List<String>> lores = new ArrayList<>();
 
-	private DeployMenu(int id, Inventory inv, Container container, ServerPlayer viewer) {
+	private DeployMenu(int id, Inventory inv, Container container, ServerPlayer viewer, boolean preview) {
 		super(MenuType.GENERIC_9x6, id, inv, container, 6);
 		this.container = container;
 		this.viewer = viewer;
-		this.classes = Deploy.INSTANCE.classesFor(Game.INSTANCE.teamOf(viewer));
+		this.preview = preview;
+		this.classes = preview ? new ArrayList<>(Deploy.INSTANCE.data.classes) : Deploy.INSTANCE.classesFor(Game.INSTANCE.teamOf(viewer));
 		for (ClassDef c : classes) {
 			icons.add(ItemIO.icon(Deploy.INSTANCE.server, c));
 			lores.add(Ui.contents(Deploy.INSTANCE.server, c, 12));
@@ -50,14 +53,22 @@ public final class DeployMenu extends ChestMenu {
 	public static void open(ServerPlayer p) {
 		String lang = RLang.of(p);
 		p.openMenu(new SimpleMenuProvider(
-				(id, inv, player) -> new DeployMenu(id, inv, new SimpleContainer(54), p),
+				(id, inv, player) -> new DeployMenu(id, inv, new SimpleContainer(54), p, false),
 				RLang.comp(lang, "deploy.title")));
+	}
+
+	/** Operators can look at (and click through) the deploy screen without being put on it. */
+	public static void openPreview(ServerPlayer p) {
+		String lang = RLang.of(p);
+		p.openMenu(new SimpleMenuProvider(
+				(id, inv, player) -> new DeployMenu(id, inv, new SimpleContainer(54), p, true),
+				RLang.comp(lang, "deploy.titlePreview")));
 	}
 
 	private void refresh() {
 		String lang = RLang.of(viewer);
 		Deploy d = Deploy.INSTANCE;
-		String selected = d.selectedOf(viewer);
+		String selected = preview ? previewSelected : d.selectedOf(viewer);
 		Team team = Game.INSTANCE.teamOf(viewer);
 		for (int i = 0; i < container.getContainerSize(); i++) container.setItem(i, Ui.filler());
 		for (int i : CLASS_SLOTS) container.setItem(i, ItemStack.EMPTY);
@@ -104,7 +115,7 @@ public final class DeployMenu extends ChestMenu {
 		if (!(player instanceof ServerPlayer sp)) return;
 		if (slotId < 0 || slotId >= container.getContainerSize()) return;
 		Deploy d = Deploy.INSTANCE;
-		if (!d.isDeploying(sp)) {
+		if (!preview && !d.isDeploying(sp)) {
 			sp.closeContainer();
 			return;
 		}
@@ -114,6 +125,10 @@ public final class DeployMenu extends ChestMenu {
 			return;
 		}
 		if (slotId == SLOT_DEPLOY) {
+			if (preview) {
+				sp.sendSystemMessage(RLang.comp(lang, "deploy.previewOnly"));
+				return;
+			}
 			String[] err = d.trySpawn(sp);
 			if (err != null) {
 				sp.sendSystemMessage(RLang.comp(lang, err[0], err[1]));
@@ -124,7 +139,8 @@ public final class DeployMenu extends ChestMenu {
 		}
 		for (int i = 0; i < classes.size() && i < CLASS_SLOTS.length; i++) {
 			if (CLASS_SLOTS[i] == slotId) {
-				d.select(sp, classes.get(i).name);
+				if (preview) previewSelected = classes.get(i).name;
+				else d.select(sp, classes.get(i).name);
 				refresh();
 				broadcastChanges();
 				return;

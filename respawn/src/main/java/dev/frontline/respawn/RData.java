@@ -21,6 +21,10 @@ public final class RData {
 	public boolean onlyInRound = true;
 	/** true: everybody who has a team goes to the deploy screen when a round starts */
 	public boolean deployAtRoundStart = true;
+	/** true: the class a player used last is preselected on the deploy screen */
+	public boolean rememberClass = true;
+	/** true: players on the deploy screen do not count on capture points */
+	public boolean ignoreInCapture = true;
 
 	/** player UUID -> class name last used */
 	public Map<String, String> lastClass = new HashMap<>();

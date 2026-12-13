@@ -23,6 +23,14 @@ public final class ClassDef {
 		this.name = name;
 	}
 
+	public ClassDef copy(String newName) {
+		ClassDef c = new ClassDef(newName);
+		c.icon = icon == null ? null : icon.deepCopy();
+		for (Map.Entry<Integer, JsonElement> e : items.entrySet()) c.items.put(e.getKey(), e.getValue().deepCopy());
+		c.teams = new ArrayList<>(teams);
+		return c;
+	}
+
 	public boolean allows(dev.frontline.Team t) {
 		return teams == null || teams.isEmpty() || (t != null && teams.contains(t.name()));
 	}

@@ -5,25 +5,29 @@ After dying, a player is moved to an **observation point** where he sees the bat
 Pressing DEPLOY teleports him to a **spawn point of his team for the currently active sector** and hands out the class
 (weapons, food, armor that is already worn). Like the deploy screen in Call of Duty / Battlefield.
 
-## Setup (operators)
-Open the hub with `/frespawn menu`, or use commands:
+## Control center (operators only)
+Press the menu key (default **J**; change it under Options > Controls > Key Binds > Frontline Respawn) or use `/frespawn menu`.
+Only operators can open and use it; everybody else gets nothing (players on the deploy screen get their class menu instead).
 
-1. `/frespawn observer set` (your position and view direction; or `... set x y z [yaw pitch]`)
-2. `/frespawn spawn add <red|blue|yellow|green> <sector> [x y z [yaw pitch]]` - for every team and every Frontline sector.
-   Several points for the same team/sector are chosen randomly. If a team has no point for the active sector,
-   the nearest sector is used (first toward the team's own base). `spawn list`, `spawn clear`, `spawn tp`.
-3. Equip yourself (hotbar, inventory, armor, off hand) and run `/frespawn class save <name>`.
-   `class give <name>` puts it back into your inventory to change it, `class icon <name>` uses the held item as menu icon,
-   `class team <name> <team|all>` restricts a class to teams, `class rename|remove|list`.
-4. `/frespawn set delay <s>` (wait on the deploy screen), `set protect <s>` (immunity after spawning),
-   `set onlyround true|false`, `set roundstart true|false`.
+| Section | What you do there |
+|---|---|
+| Observation point | set it at your position/view direction, teleport there, remove |
+| Spawn points | team -> sector -> list of points: add at your position, teleport, delete (several points = random) |
+| Classes | list -> class page: **loadout editor** (drag weapons, food, armor in; shift click sends items up), rename (chat prompt), icon (item on cursor), duplicate, allowed teams, give to me, delete |
+| Settings > Deployment | deploy delay, spawn protection, remember last class |
+| Settings > Activation | only during a round, deploy at round start, ignore deploy screen on capture points |
+| Settings > Data | reload from file, release all players, clear spawn points / classes / observation point |
+| Setup check (hub) | what is still missing; *Preview deploy screen* shows the class menu as players see it |
 
-Everything is stored in the world folder (`frontline_respawn.json`), like Frontline's points.
-Sectors are matched by their Frontline name, so spawn points of a renamed sector have to be set again.
+Closing the loadout editor saves the class. The same things are available as commands:
+`/frespawn observer|spawn|class|set|force|release|reload|status` (every position command also accepts `x y z [yaw pitch]`).
+If a team has no point for the active sector, the nearest sector is used (first toward the team's own base).
+Everything is stored in the world folder (`frontline_respawn.json`). Sectors are matched by their Frontline name,
+so spawn points of a renamed sector have to be set again.
 
 ## What players see
 - On death (after pressing Respawn) they appear at the observation point, invisible and frozen, and the class menu opens.
-- ESC closes the menu to look at the map; the **compass** (hotbar) reopens it, the **nether star** deploys. `/deploy` does the same.
+- ESC closes the menu to look at the map; the **compass** (hotbar) or the menu key reopens it, the **nether star** deploys. `/deploy` does the same.
 - Click a class to select it (the last used class is remembered), then DEPLOY. Players on this screen do not count for capturing points.
 - At the start of a Frontline round everybody who has a team begins on this screen too (can be switched off).
 

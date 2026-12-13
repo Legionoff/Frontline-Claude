@@ -6,7 +6,10 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -21,6 +24,19 @@ public class RespawnMod implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		RLang.load();
+
+		// the (rebindable) client key: operators get the control center, players on the deploy screen their class menu
+		PayloadTypeRegistry.serverboundPlay().register(OpenMenuPayload.TYPE, OpenMenuPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(OpenMenuPayload.TYPE, (payload, context) -> {
+			ServerPlayer p = context.player();
+			if (AdminMenu.canUse(p)) AdminMenu.open(p);
+			else if (Deploy.INSTANCE.isDeploying(p)) DeployMenu.open(p);
+			else p.sendSystemMessage(RLang.comp(RLang.of(p), "menu.noAccess"));
+		});
+
+		// rename prompt of the class page
+		ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) ->
+				!AdminMenu.onChat(sender, message.signedContent()));
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> RCmds.register(dispatcher));
 
