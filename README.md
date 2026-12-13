@@ -23,6 +23,7 @@ Everybody else can only open a small menu (key K or `/frontline menu`) and pick 
 Points are ordered from the Red base (first) to the Blue base (last); the central point is where the round starts.
 Red pulls the rope toward the last point, Blue toward the first (`/frontline swap` flips it).
 The menu (key K by default, rebindable in Controls, or `/frontline menu`) offers every function, including creating points, setting their corners at your position and reordering them (`/cappoint` commands still work too, plus `/cappoint rename`).
+Add-on: [Frontline Respawn](https://github.com/Legionoff/Frontline-Respawn-Claude) (teams, class deploy screen, per-sector team spawn points).
 Languages: English, Russian, German, Ukrainian (chosen from the player's client language).
 Data lives in `config/frontline/` (`state.json`, `presets/`).
 

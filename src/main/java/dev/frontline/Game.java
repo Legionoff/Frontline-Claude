@@ -33,6 +33,9 @@ public final class Game {
 	public double holdTicks;
 	public boolean contested;
 
+	/** Hook for add-on mods: players for which this returns true never count as present on a point (e.g. players in a deploy screen). */
+	public java.util.function.Predicate<ServerPlayer> ignoredPlayers = p -> false;
+
 	private final Map<String, ServerBossEvent> bars = new HashMap<>();
 	private int tickCounter;
 
@@ -217,7 +220,7 @@ public final class Game {
 	private void logic(CapPoint pt) {
 		int[] count = new int[Team.values().length];
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-			if (p.isSpectator() || !p.isAlive()) continue;
+			if (p.isSpectator() || !p.isAlive() || ignoredPlayers.test(p)) continue;
 			Team t = teamOf(p);
 			if (t == null) continue;
 			String dim = p.level().dimension().toString();
