@@ -30,8 +30,8 @@ public class RespawnMod implements ModInitializer {
 		ServerPlayNetworking.registerGlobalReceiver(OpenMenuPayload.TYPE, (payload, context) -> {
 			ServerPlayer p = context.player();
 			if (AdminMenu.canUse(p)) AdminMenu.open(p);
-			else if (Deploy.INSTANCE.isDeploying(p)) DeployMenu.open(p);
-			else p.sendSystemMessage(RLang.comp(RLang.of(p), "menu.noAccess"));
+			else if (dev.frontline.Game.INSTANCE.teamOf(p) == null) TeamMenu.open(p);
+			else DeployMenu.open(p);
 		});
 
 		// rename prompt of the class page

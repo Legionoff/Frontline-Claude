@@ -7,7 +7,21 @@ import java.util.List;
 import java.util.Map;
 
 public final class RData {
-	/** where dead players watch the battlefield from */
+	public static final String INSTANT = "INSTANT";
+	public static final String OBSERVER = "OBSERVER";
+
+	/** INSTANT: respawn straight at the team spawn with the chosen class; OBSERVER: observation point + deploy screen after death */
+	public String respawnMode = INSTANT;
+	/** seconds after spawning in which a newly chosen class is applied at once (later it counts after the next death) */
+	public int changeWindowSeconds = 15;
+	/** true: players without a team get the team menu while a round runs */
+	public boolean askTeam = true;
+
+	public boolean instant() {
+		return !OBSERVER.equalsIgnoreCase(respawnMode);
+	}
+
+	/** where dead players watch the battlefield from (observation mode) */
 	public Pos observer;
 	/** team name (RED..) -> sector name -> spawn points */
 	public Map<String, Map<String, List<Pos>>> spawns = new LinkedHashMap<>();

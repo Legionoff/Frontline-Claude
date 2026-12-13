@@ -14,8 +14,8 @@ Only operators can open and use it; everybody else gets nothing (players on the 
 | Observation point | set it at your position/view direction, teleport there, remove |
 | Spawn points | team -> sector -> list of points: add at your position, teleport, delete (several points = random) |
 | Classes | list -> class page: **loadout editor** (drag weapons, food, armor in; shift click sends items up), rename (chat prompt), icon (item on cursor), duplicate, allowed teams, **save my inventory into the class** (or: new class from my inventory), give to me, delete |
-| Settings > Deployment | deploy delay, spawn protection, remember last class |
-| Settings > Activation | only during a round, deploy at round start, ignore deploy screen on capture points |
+| Settings > Deployment | respawn mode, spawn protection (0-8 s), class change window, remember last class, deploy delay (observation mode) |
+| Settings > Activation | only during a round, ask players without a team, ignore deploy screen on capture points, deploy screen at round start (observation mode) |
 | Settings > Data | reload from file, release all players, clear spawn points / classes / observation point |
 | Setup check (hub) | what is still missing; *Preview deploy screen* shows the class menu as players see it |
 
@@ -26,10 +26,16 @@ Everything is stored in the world folder (`frontline_respawn.json`). Sectors are
 so spawn points of a renamed sector have to be set again.
 
 ## What players see
-- On death (after pressing Respawn) they appear at the observation point, invisible and frozen, and the class menu opens.
-- ESC closes the menu to look at the map; the **compass** (hotbar) or the menu key reopens it, the **nether star** deploys. `/deploy` does the same.
-- Click a class to select it (the last used class is remembered), then DEPLOY. Players on this screen do not count for capturing points.
-- At the start of a Frontline round everybody who has a team begins on this screen too (can be switched off).
+**Instant mode (default)**
+1. Players choose a team in this mod (menu key / `/deploy team`) or in Frontline - either works.
+2. When a Frontline round starts, everybody with a team is teleported to a spawn point of his team (for the active sector) and the class menu opens.
+   Players without a team get the team menu first, then the teleport and the class menu. Players who join or pick a team later are handled the same way.
+3. After death the player respawns straight at the team spawn with the chosen class and a few seconds of damage protection (0-8 s, setting).
+4. A player can open the class menu any time (menu key or `/deploy`). Inside the *class change window* (seconds after spawning, setting) the new class is equipped at once;
+   later the chat says that the new class is received after the next death.
+
+**Observation mode** (setting *Respawn mode*): after death the player appears at the observation point, invisible, picks a class and presses DEPLOY
+(compass = class menu, nether star = deploy, `/deploy`). Players on this screen do not count for capturing points.
 
 Tip: enable the *immediate respawn* game rule so the vanilla death screen does not get in the way, and *keep inventory*
 so nothing is dropped on the ground (the class replaces the inventory anyway).

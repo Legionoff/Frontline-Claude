@@ -45,7 +45,8 @@ public final class AdminMenu extends ChestMenu {
 	public static final Map<UUID, String> PENDING_RENAME = new HashMap<>();
 
 	private static final int[] DELAYS = {0, 3, 5, 10, 15, 20, 30, 45, 60};
-	private static final int[] PROTECT = {0, 1, 2, 3, 5, 10, 15};
+	private static final int[] PROTECT = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+	private static final int[] WINDOWS = {0, 5, 10, 15, 20, 30, 45, 60, 90, 120};
 	private static final int NAV_BACK = 45;
 	private static final int NAV_HOME = 53;
 	private static final int SECTORS_FIRST = 18;
@@ -222,7 +223,7 @@ public final class AdminMenu extends ChestMenu {
 		container.setItem(16, Ui.item(Items.COMPARATOR, t("admin.settings"), ChatFormatting.LIGHT_PURPLE, t("admin.settings.lore")));
 
 		List<String> check = new ArrayList<>();
-		check.add(mark(d.observer != null) + t("admin.check.observer"));
+		check.add(mark(d.instant() || d.observer != null) + t(d.instant() ? "admin.check.modeInstant" : "admin.check.observer"));
 		check.add(mark(!d.classes.isEmpty()) + t("admin.check.classes", d.classes.size()));
 		List<CapPoint> pts = Game.INSTANCE.data.points;
 		for (Team tm : Game.INSTANCE.data.activeTeams()) {
@@ -233,7 +234,7 @@ public final class AdminMenu extends ChestMenu {
 			}
 			check.add(mark(!pts.isEmpty() && have == pts.size()) + t("admin.check.spawns", teamName(tm), have, pts.size()));
 		}
-		boolean ready = d.observer != null && !d.classes.isEmpty();
+		boolean ready = (d.instant() || d.observer != null) && !d.classes.isEmpty();
 		container.setItem(31, Ui.item(ready ? Items.NETHER_STAR : Items.BARRIER, t("admin.check"), ready ? ChatFormatting.GREEN : ChatFormatting.RED, check));
 		container.setItem(40, Ui.item(Items.ENDER_PEARL, t("admin.preview"), ChatFormatting.AQUA, t("admin.preview.lore")));
 	}
@@ -339,16 +340,21 @@ public final class AdminMenu extends ChestMenu {
 
 	private void drawSetDeploy() {
 		RData d = data();
-		container.setItem(20, value(Items.CLOCK, t("admin.set.delay"), ChatFormatting.AQUA, d.deploySeconds, t("admin.set.delayLore")));
-		container.setItem(22, value(Items.SPECTRAL_ARROW, t("admin.set.protect"), ChatFormatting.GOLD, d.protectSeconds, t("admin.set.protectLore")));
-		container.setItem(24, toggle(d.rememberClass, t("admin.set.remember"), t("admin.set.rememberLore")));
+		boolean inst = d.instant();
+		container.setItem(19, Ui.item(inst ? Items.CONCRETE.lime() : Items.COMPASS, t("admin.set.mode"), ChatFormatting.AQUA,
+				t(inst ? "admin.set.mode.instant" : "admin.set.mode.observer"), t(inst ? "admin.set.mode.instantLore" : "admin.set.mode.observerLore"), "", t("admin.set.toggle")));
+		container.setItem(21, value(Items.SPECTRAL_ARROW, t("admin.set.protect"), ChatFormatting.GOLD, d.protectSeconds, t("admin.set.protectLore")));
+		container.setItem(23, value(Items.CLOCK, t("admin.set.window"), ChatFormatting.AQUA, d.changeWindowSeconds, t("admin.set.windowLore")));
+		container.setItem(25, toggle(d.rememberClass, t("admin.set.remember"), t("admin.set.rememberLore")));
+		container.setItem(31, value(Items.REPEATER, t("admin.set.delay"), ChatFormatting.GRAY, d.deploySeconds, t("admin.set.delayLore")));
 	}
 
 	private void drawSetActive() {
 		RData d = data();
-		container.setItem(20, toggle(d.onlyInRound, t("admin.set.onlyRound"), t("admin.set.onlyRoundLore")));
-		container.setItem(22, toggle(d.deployAtRoundStart, t("admin.set.roundStart"), t("admin.set.roundStartLore")));
-		container.setItem(24, toggle(d.ignoreInCapture, t("admin.set.ignoreCapture"), t("admin.set.ignoreCaptureLore")));
+		container.setItem(19, toggle(d.onlyInRound, t("admin.set.onlyRound"), t("admin.set.onlyRoundLore")));
+		container.setItem(21, toggle(d.askTeam, t("admin.set.askTeam"), t("admin.set.askTeamLore")));
+		container.setItem(23, toggle(d.ignoreInCapture, t("admin.set.ignoreCapture"), t("admin.set.ignoreCaptureLore")));
+		container.setItem(25, toggle(d.deployAtRoundStart, t("admin.set.roundStart"), t("admin.set.roundStartLore")));
 	}
 
 	private void drawSetData() {
@@ -583,9 +589,16 @@ public final class AdminMenu extends ChestMenu {
 		RData d = data();
 		boolean fwd = button != 1;
 		switch (slot) {
-			case 20 -> d.deploySeconds = cycle(DELAYS, d.deploySeconds, fwd);
-			case 22 -> d.protectSeconds = cycle(PROTECT, d.protectSeconds, fwd);
-			case 24 -> d.rememberClass = !d.rememberClass;
+			case 19 -> {
+				d.respawnMode = d.instant() ? RData.OBSERVER : RData.INSTANT;
+				Deploy.INSTANCE.save();
+				Deploy.INSTANCE.onModeChanged();
+				return;
+			}
+			case 21 -> d.protectSeconds = cycle(PROTECT, d.protectSeconds, fwd);
+			case 23 -> d.changeWindowSeconds = cycle(WINDOWS, d.changeWindowSeconds, fwd);
+			case 25 -> d.rememberClass = !d.rememberClass;
+			case 31 -> d.deploySeconds = cycle(DELAYS, d.deploySeconds, fwd);
 			default -> { return; }
 		}
 		Deploy.INSTANCE.save();
@@ -594,9 +607,10 @@ public final class AdminMenu extends ChestMenu {
 	private void clickSetActive(int slot) {
 		RData d = data();
 		switch (slot) {
-			case 20 -> d.onlyInRound = !d.onlyInRound;
-			case 22 -> d.deployAtRoundStart = !d.deployAtRoundStart;
-			case 24 -> d.ignoreInCapture = !d.ignoreInCapture;
+			case 19 -> d.onlyInRound = !d.onlyInRound;
+			case 21 -> d.askTeam = !d.askTeam;
+			case 23 -> d.ignoreInCapture = !d.ignoreInCapture;
+			case 25 -> d.deployAtRoundStart = !d.deployAtRoundStart;
 			default -> { return; }
 		}
 		Deploy.INSTANCE.save();

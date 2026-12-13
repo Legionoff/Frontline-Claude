@@ -36,8 +36,17 @@ public final class Deploy {
 	public RData data = new RData();
 
 	private final Map<UUID, State> states = new HashMap<>();
+	/** players who are taking part in the current round (spawned / put on the deploy screen) */
+	private final Map<UUID, Live> live = new HashMap<>();
+	private final java.util.Set<UUID> askedTeam = new java.util.HashSet<>();
 	private final Random random = new Random();
 	private Game.Phase lastPhase = Game.Phase.STOPPED;
+
+	static final class Live {
+		int spawnTick;
+		/** class that is equipped right now (null = none yet) */
+		String active;
+	}
 
 	static final class State {
 		int since;
@@ -54,6 +63,8 @@ public final class Deploy {
 		server = s;
 		data = RStorage.load(s);
 		states.clear();
+		live.clear();
+		askedTeam.clear();
 		lastPhase = Game.INSTANCE.phase;
 		Game.INSTANCE.ignoredPlayers = p -> data.ignoreInCapture && states.containsKey(p.getUUID());
 	}
@@ -281,18 +292,20 @@ public final class Deploy {
 	/** A player came back to life after dying. */
 	public void onRespawn(ServerPlayer p) {
 		if (server == null || !roundActive() || Game.INSTANCE.teamOf(p) == null) return;
-		enter(p);
+		if (data.instant()) spawnInstant(p, false);
+		else enter(p);
 	}
 
 	public void onJoin(ServerPlayer p) {
 		if (server == null) return;
 		if (!data.deploying.containsKey(p.getUUID().toString())) return;
-		if (roundActive() && Game.INSTANCE.teamOf(p) != null && enter(p)) return;
+		if (!data.instant() && roundActive() && Game.INSTANCE.teamOf(p) != null && enter(p)) return;
 		release(p);
 	}
 
 	public void onDisconnect(ServerPlayer p) {
 		states.remove(p.getUUID());
+		live.remove(p.getUUID());
 	}
 
 	/** Right click with an item. @return true if the click was one of the deploy items */
@@ -319,16 +332,40 @@ public final class Deploy {
 	public void tick() {
 		if (server == null) return;
 		Game.Phase ph = Game.INSTANCE.phase;
-		if (lastPhase == Game.Phase.STOPPED && ph == Game.Phase.RUNNING && data.deployAtRoundStart) {
-			for (ServerPlayer p : new ArrayList<>(server.getPlayerList().getPlayers())) {
-				if (Game.INSTANCE.teamOf(p) != null) enter(p);
-			}
+		boolean active = roundActive();
+		int now = server.getTickCount();
+		if (lastPhase == Game.Phase.STOPPED && ph == Game.Phase.RUNNING) {
+			// a new round: everybody is introduced again (teleported to the spawn / put on the deploy screen)
+			live.clear();
+			askedTeam.clear();
+			if (!data.rememberClass) data.lastClass.clear();
+			if (!data.instant() && !data.deployAtRoundStart) markAllLive(now);
 		}
 		lastPhase = ph;
+		if (!active) {
+			live.clear();
+			askedTeam.clear();
+		} else {
+			for (ServerPlayer p : new ArrayList<>(server.getPlayerList().getPlayers())) {
+				if (states.containsKey(p.getUUID())) continue;
+				Team t = Game.INSTANCE.teamOf(p);
+				if (t == null) {
+					live.remove(p.getUUID());
+					// players without a team choose one first
+					if (data.askTeam && !Game.INSTANCE.data.activeTeams().isEmpty() && askedTeam.add(p.getUUID())) TeamMenu.open(p);
+				} else if (!live.containsKey(p.getUUID())) {
+					if (data.instant()) {
+						spawnInstant(p, true);
+					} else if (enter(p)) {
+						Live lv = new Live();
+						lv.spawnTick = now;
+						live.put(p.getUUID(), lv);
+					}
+				}
+			}
+		}
 		if (states.isEmpty()) return;
 
-		int now = server.getTickCount();
-		boolean active = roundActive();
 		for (ServerPlayer p : new ArrayList<>(server.getPlayerList().getPlayers())) {
 			State st = states.get(p.getUUID());
 			if (st == null) continue;
@@ -345,6 +382,109 @@ public final class Deploy {
 				giveUi(p);
 				actionBar(p, st, now);
 			}
+		}
+	}
+
+	private void markAllLive(int now) {
+		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+			if (Game.INSTANCE.teamOf(p) == null) continue;
+			Live lv = new Live();
+			lv.spawnTick = now;
+			live.put(p.getUUID(), lv);
+		}
+	}
+
+	/** The respawn mode was switched by an operator: leave the observation screen, keep everybody where he is. */
+	public void onModeChanged() {
+		if (server == null) return;
+		releaseAll();
+		markAllLive(server.getTickCount());
+	}
+
+	// ------------------------------------------------------------------ instant mode
+
+	/** The class that will be used at the next spawn (checked against the team), or null. */
+	public ClassDef chosenClass(ServerPlayer p) {
+		ClassDef def = data.findClass(data.lastClass.get(p.getUUID().toString()));
+		Team t = Game.INSTANCE.teamOf(p);
+		return def != null && (t == null || def.allows(t)) ? def : null;
+	}
+
+	/** What the menu highlights: the observation screen's selection, otherwise the class of the next spawn. */
+	public String chosenOf(ServerPlayer p) {
+		if (!data.instant()) return selectedOf(p);
+		ClassDef def = chosenClass(p);
+		return def == null ? null : def.name;
+	}
+
+	public String activeOf(ServerPlayer p) {
+		Live lv = live.get(p.getUUID());
+		return lv == null ? null : lv.active;
+	}
+
+	/** Seconds in which a class choice is applied at once; 0 if the window is closed or the player is not in the round. */
+	public int windowLeft(ServerPlayer p) {
+		Live lv = live.get(p.getUUID());
+		if (lv == null || !roundActive()) return 0;
+		int left = lv.spawnTick + data.changeWindowSeconds * 20 - server.getTickCount();
+		return left <= 0 ? 0 : (left + 19) / 20;
+	}
+
+	public boolean inRound(ServerPlayer p) {
+		return live.containsKey(p.getUUID()) && roundActive();
+	}
+
+	/** Teleports the player to the spawn point of his team, hands out the chosen class and gives spawn protection. */
+	public void spawnInstant(ServerPlayer p, boolean openMenu) {
+		Team team = Game.INSTANCE.teamOf(p);
+		if (team == null) return;
+		String u = p.getUUID().toString();
+		int now = server.getTickCount();
+		cmd(null, "gamemode survival " + u);
+		cmd(null, "effect clear " + u);
+		String sector = findSector(team);
+		Pos spot = null;
+		if (sector != null) {
+			List<Pos> l = data.spawnList(team.name(), sector, false);
+			spot = l.get(random.nextInt(l.size()));
+		}
+		if (spot != null && spot.level(server) != null) teleport(p, spot, true);
+		else p.sendSystemMessage(RLang.comp(RLang.of(p), "deploy.err.noSpawn"));
+		ClassDef def = chosenClass(p);
+		if (def != null) ItemIO.apply(server, p.getInventory(), def);
+		else p.getInventory().clearContent();
+		p.setHealth(p.getMaxHealth());
+		p.getFoodData().setFoodLevel(20);
+		p.clearFire();
+		if (data.protectSeconds > 0) cmd(null, "effect give " + u + " minecraft:resistance " + data.protectSeconds + " 4 true");
+		Live lv = new Live();
+		lv.spawnTick = now;
+		lv.active = def == null ? null : def.name;
+		live.put(p.getUUID(), lv);
+		if (openMenu && !data.classes.isEmpty()) DeployMenu.open(p);
+	}
+
+	/**
+	 * A player picked a class in the menu. Instant mode: applied at once while nothing is equipped yet or inside the
+	 * change window, otherwise it is kept for the next spawn.
+	 */
+	public void chooseClass(ServerPlayer p, ClassDef def) {
+		String lang = RLang.of(p);
+		if (!data.instant()) {
+			select(p, def.name);
+			return;
+		}
+		data.lastClass.put(p.getUUID().toString(), def.name);
+		save();
+		Live lv = live.get(p.getUUID());
+		if (lv == null || !roundActive()) {
+			p.sendSystemMessage(RLang.comp(lang, "deploy.classStored", def.name));
+		} else if (lv.active == null || windowLeft(p) > 0) {
+			ItemIO.apply(server, p.getInventory(), def);
+			lv.active = def.name;
+			p.sendSystemMessage(RLang.comp(lang, "deploy.classNow", def.name));
+		} else {
+			p.sendSystemMessage(RLang.comp(lang, "deploy.classLater", def.name));
 		}
 	}
 

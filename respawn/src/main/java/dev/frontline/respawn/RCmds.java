@@ -170,6 +170,21 @@ public final class RCmds {
 					ok(c, "cmd.set", "delay", data().deploySeconds);
 					return 1;
 				})))
+				.then(Commands.literal("mode")
+						.then(Commands.literal("instant").executes(c -> setMode(c, RData.INSTANT)))
+						.then(Commands.literal("observer").executes(c -> setMode(c, RData.OBSERVER))))
+				.then(Commands.literal("window").then(Commands.argument("seconds", IntegerArgumentType.integer(0, 600)).executes(c -> {
+					data().changeWindowSeconds = IntegerArgumentType.getInteger(c, "seconds");
+					Deploy.INSTANCE.save();
+					ok(c, "cmd.set", "window", data().changeWindowSeconds);
+					return 1;
+				})))
+				.then(Commands.literal("askteam").then(Commands.argument("value", BoolArgumentType.bool()).executes(c -> {
+					data().askTeam = BoolArgumentType.getBool(c, "value");
+					Deploy.INSTANCE.save();
+					ok(c, "cmd.set", "askteam", data().askTeam);
+					return 1;
+				})))
 				.then(Commands.literal("protect").then(Commands.argument("seconds", IntegerArgumentType.integer(0, 60)).executes(c -> {
 					data().protectSeconds = IntegerArgumentType.getInteger(c, "seconds");
 					Deploy.INSTANCE.save();
@@ -214,10 +229,20 @@ public final class RCmds {
 		dep.executes(c -> {
 			ServerPlayer p = c.getSource().getPlayer();
 			if (p == null) return fail(c, "cmd.needPlayer");
-			if (!Deploy.INSTANCE.isDeploying(p)) return fail(c, "deploy.err.notDeploying");
+			if (dev.frontline.Game.INSTANCE.teamOf(p) == null) {
+				TeamMenu.open(p);
+				return 1;
+			}
+			if (!Deploy.INSTANCE.data.instant() && !Deploy.INSTANCE.isDeploying(p)) return fail(c, "deploy.err.notDeploying");
 			DeployMenu.open(p);
 			return 1;
 		});
+		dep.then(Commands.literal("team").executes(c -> {
+			ServerPlayer p = c.getSource().getPlayer();
+			if (p == null) return fail(c, "cmd.needPlayer");
+			TeamMenu.open(p);
+			return 1;
+		}));
 		dep.then(Commands.literal("now").executes(c -> {
 			ServerPlayer p = c.getSource().getPlayer();
 			if (p == null) return fail(c, "cmd.needPlayer");
@@ -226,6 +251,14 @@ public final class RCmds {
 			return 1;
 		}));
 		d.register(dep);
+	}
+
+	private static int setMode(CommandContext<CommandSourceStack> c, String mode) {
+		data().respawnMode = mode;
+		Deploy.INSTANCE.save();
+		Deploy.INSTANCE.onModeChanged();
+		ok(c, "cmd.set", "mode", mode.toLowerCase());
+		return 1;
 	}
 
 	// ------------------------------------------------------------------ spawn points

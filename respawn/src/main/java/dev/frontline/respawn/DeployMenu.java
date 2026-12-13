@@ -68,7 +68,9 @@ public final class DeployMenu extends ChestMenu {
 	private void refresh() {
 		String lang = RLang.of(viewer);
 		Deploy d = Deploy.INSTANCE;
-		String selected = preview ? previewSelected : d.selectedOf(viewer);
+		boolean instant = d.data.instant();
+		String selected = preview ? previewSelected : d.chosenOf(viewer);
+		String active = preview ? null : d.activeOf(viewer);
 		Team team = Game.INSTANCE.teamOf(viewer);
 		for (int i = 0; i < container.getContainerSize(); i++) container.setItem(i, Ui.filler());
 		for (int i : CLASS_SLOTS) container.setItem(i, ItemStack.EMPTY);
@@ -81,7 +83,8 @@ public final class DeployMenu extends ChestMenu {
 			ItemStack icon = icons.get(i).isEmpty() ? new ItemStack(Items.PAPER) : icons.get(i).copy();
 			List<String> lore = new ArrayList<>(lores.get(i));
 			lore.add("");
-			lore.add(RLang.str(lang, on ? "deploy.class.selected" : "deploy.class.click"));
+			if (instant && c.name.equalsIgnoreCase(active)) lore.add(RLang.str(lang, "deploy.class.equipped"));
+			lore.add(RLang.str(lang, on ? (instant ? "deploy.class.next" : "deploy.class.selected") : "deploy.class.click"));
 			container.setItem(CLASS_SLOTS[i], Ui.decorate(icon, (on ? "> " : "") + c.name, on ? ChatFormatting.GREEN : ChatFormatting.WHITE, on, lore));
 		}
 
@@ -90,6 +93,25 @@ public final class DeployMenu extends ChestMenu {
 			container.setItem(SLOT_SELECTED, Ui.decorate(top, RLang.str(lang, "deploy.yourClass", sel.name), ChatFormatting.GREEN, true, List.of()));
 		} else {
 			container.setItem(SLOT_SELECTED, Ui.item(Items.BARRIER, RLang.str(lang, "deploy.noClassYet"), ChatFormatting.RED));
+		}
+
+		if (instant) {
+			container.setItem(SLOT_MAP, Ui.item(Items.ENDER_EYE, RLang.str(lang, "deploy.btn.close"), ChatFormatting.AQUA,
+					RLang.str(lang, "deploy.btn.closeLore")));
+			int left = d.windowLeft(viewer);
+			List<String> st = new ArrayList<>();
+			String head;
+			if (!preview && d.inRound(viewer) && left > 0) {
+				head = RLang.str(lang, "deploy.status.window", left);
+				st.add(RLang.str(lang, "deploy.status.windowLore"));
+			} else if (!preview && d.inRound(viewer)) {
+				head = RLang.str(lang, "deploy.status.later");
+				st.add(RLang.str(lang, "deploy.status.laterLore"));
+			} else {
+				head = RLang.str(lang, "deploy.status.idle");
+			}
+			container.setItem(SLOT_DEPLOY, Ui.item(Items.CLOCK, head, left > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW, st));
+			return;
 		}
 
 		container.setItem(SLOT_MAP, Ui.item(Items.ENDER_EYE, RLang.str(lang, "deploy.btn.map"), ChatFormatting.AQUA,
@@ -115,7 +137,7 @@ public final class DeployMenu extends ChestMenu {
 		if (!(player instanceof ServerPlayer sp)) return;
 		if (slotId < 0 || slotId >= container.getContainerSize()) return;
 		Deploy d = Deploy.INSTANCE;
-		if (!preview && !d.isDeploying(sp)) {
+		if (!preview && !d.data.instant() && !d.isDeploying(sp)) {
 			sp.closeContainer();
 			return;
 		}
@@ -125,6 +147,7 @@ public final class DeployMenu extends ChestMenu {
 			return;
 		}
 		if (slotId == SLOT_DEPLOY) {
+			if (d.data.instant()) return;
 			if (preview) {
 				sp.sendSystemMessage(RLang.comp(lang, "deploy.previewOnly"));
 				return;
@@ -140,7 +163,7 @@ public final class DeployMenu extends ChestMenu {
 		for (int i = 0; i < classes.size() && i < CLASS_SLOTS.length; i++) {
 			if (CLASS_SLOTS[i] == slotId) {
 				if (preview) previewSelected = classes.get(i).name;
-				else d.select(sp, classes.get(i).name);
+				else d.chooseClass(sp, classes.get(i));
 				refresh();
 				broadcastChanges();
 				return;
