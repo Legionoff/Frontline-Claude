@@ -326,6 +326,7 @@ public final class AdminMenu extends ChestMenu {
 		}
 		container.setItem(33, Ui.item(Items.NETHER_STAR, t("admin.class.allTeams"), def.teams.isEmpty() ? ChatFormatting.GREEN : ChatFormatting.YELLOW, t("admin.class.allTeamsLore")));
 		container.setItem(38, Ui.item(Items.ENDER_PEARL, t("admin.class.load"), ChatFormatting.AQUA, t("admin.class.loadLore")));
+		container.setItem(40, Ui.item(Items.ENDER_EYE, t("admin.class.capture"), ChatFormatting.GREEN, t("admin.class.captureLore"), "", t("admin.confirm")));
 		container.setItem(42, Ui.item(Items.BARRIER, t("admin.class.delete"), ChatFormatting.RED, t("admin.confirm")));
 	}
 
@@ -542,6 +543,13 @@ public final class AdminMenu extends ChestMenu {
 			case 38 -> {
 				ItemIO.apply(Deploy.INSTANCE.server, sp.getInventory(), def);
 				sp.sendSystemMessage(RLang.comp(lang, "cmd.classGiven", def.name));
+			}
+			case 40 -> {
+				if (shift) {
+					ItemIO.capture(Deploy.INSTANCE.server, sp.getInventory(), def);
+					Deploy.INSTANCE.save();
+					sp.sendSystemMessage(RLang.comp(lang, "cmd.classSaved", def.name, def.items.size()));
+				}
 			}
 			case 42 -> {
 				if (shift) {

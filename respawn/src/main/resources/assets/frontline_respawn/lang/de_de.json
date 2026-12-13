@@ -170,5 +170,7 @@
   "editor.help4": "Rüstung wird beim Einsatz automatisch angelegt.",
   "deploy.titlePreview": "Einsatz (Vorschau)",
   "deploy.previewOnly": "Das ist nur eine Vorschau - es passiert nichts.",
-  "cmd.releasedAll": "%s Spieler vom Einsatzbildschirm genommen."
+  "cmd.releasedAll": "%s Spieler vom Einsatzbildschirm genommen.",
+  "admin.class.capture": "Mein Inventar in die Klasse speichern",
+  "admin.class.captureLore": "Dein Inventar, Rüstung und Nebenhand ersetzen den Inhalt der Klasse"
 }

@@ -13,7 +13,7 @@ Only operators can open and use it; everybody else gets nothing (players on the 
 |---|---|
 | Observation point | set it at your position/view direction, teleport there, remove |
 | Spawn points | team -> sector -> list of points: add at your position, teleport, delete (several points = random) |
-| Classes | list -> class page: **loadout editor** (drag weapons, food, armor in; shift click sends items up), rename (chat prompt), icon (item on cursor), duplicate, allowed teams, give to me, delete |
+| Classes | list -> class page: **loadout editor** (drag weapons, food, armor in; shift click sends items up), rename (chat prompt), icon (item on cursor), duplicate, allowed teams, **save my inventory into the class** (or: new class from my inventory), give to me, delete |
 | Settings > Deployment | deploy delay, spawn protection, remember last class |
 | Settings > Activation | only during a round, deploy at round start, ignore deploy screen on capture points |
 | Settings > Data | reload from file, release all players, clear spawn points / classes / observation point |

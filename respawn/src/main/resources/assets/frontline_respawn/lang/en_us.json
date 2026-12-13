@@ -170,5 +170,7 @@
   "editor.help4": "Armor is worn automatically when a player deploys.",
   "deploy.titlePreview": "Deployment (preview)",
   "deploy.previewOnly": "This is only a preview - nothing happens.",
-  "cmd.releasedAll": "%s player(s) taken off the deploy screen."
+  "cmd.releasedAll": "%s player(s) taken off the deploy screen.",
+  "admin.class.capture": "Save my inventory into this class",
+  "admin.class.captureLore": "Your inventory, armor and off hand replace the class content"
 }
