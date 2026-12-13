@@ -48,6 +48,14 @@ jobs:
         with:
           name: frontline-respawn
           path: respawn/build/libs/*.jar
+      - name: Publish Frontline Respawn jar (branch respawn-mod)
+        if: github.ref == 'refs/heads/respawn-mod'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -f respawn/build/libs/*-sources.jar
+          gh release delete respawn-latest --yes --cleanup-tag || true
+          gh release create respawn-latest respawn/build/libs/*.jar --prerelease --target "$GITHUB_SHA" --title "Frontline Respawn (latest build of branch respawn-mod)" --notes "Needs Frontline Gamemode 1.1.0 from the same branch ($GITHUB_SHA)"
       - name: Publish rolling release
         if: github.ref == 'refs/heads/main'
         env:
