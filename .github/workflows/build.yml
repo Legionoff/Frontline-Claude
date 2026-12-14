@@ -24,11 +24,11 @@ jobs:
       - name: Server smoke test
         run: |
           mkdir -p run && echo "eula=true" > run/eula.txt
-          printf 'cappoint create A\ncappoint create "Центр"\ncappoint edge A pos1 0 60 0\ncappoint edge A pos2 5 65 5\ncappoint edge "Центр" pos1 10 60 0\ncappoint edge "Центр" pos2 15 65 5\ncappoint list\nfrontline time capture 5\nfrontline time hold 5\nfrontline start\nfrontline pause\nfrontline resume\nfrontline swap\nfrontline preset save test\nfrontline preset list\nfrontline stop\nstop\n' > /tmp/cmds.txt
+          printf 'cappoint create A\ncappoint create "Центр"\ncappoint edge A pos1 0 60 0\ncappoint edge A pos2 5 65 5\ncappoint edge "Центр" pos1 10 60 0\ncappoint edge "Центр" pos2 15 65 5\ncappoint list\nfrontline time capture 5\nfrontline time hold 5\nfrontline start\nfrontline pause\nfrontline resume\nfrontline swap\nfrontline preset save test\nfrontline preset list\nfrontline stop\nfrontline mode breakthrough\nfrontline attacker blue\nfrontline timelimit 10\nfrontline start\nfrontline swap\nfrontline stop\nfrontline mode frontline\nstop\n' > /tmp/cmds.txt
           (sleep 90; cat /tmp/cmds.txt; sleep 25) | timeout 400 gradle runServer --no-daemon 2>&1 | tee /tmp/server.log || true
           grep -q "Frontline Gamemode loaded" /tmp/server.log
           ! grep -E "Exception|ERROR" /tmp/server.log | grep -vi "WARN" | grep -i frontline
-          grep -E "Point A created|Capture points|Round started|Preset test saved|Presets:" /tmp/server.log
+          grep -E "Point A created|Capture points|Round started|Preset test saved|Presets:|Game mode:|Attackers:|Time limit:|Breakthrough!" /tmp/server.log
       - uses: actions/upload-artifact@v4
         with:
           name: frontline-gamemode

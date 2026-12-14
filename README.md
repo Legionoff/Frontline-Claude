@@ -42,3 +42,17 @@ push toward the first. By default Red and Yellow are at the start and Blue and G
 (Capture points > Line ends) or with `/frontline side`, and `/frontline swap` flips every team.
 Any combination works, e.g. Red and Blue together at one end.
 whoever holds a point for long enough moves the front, and holding the last point of your direction wins the round.
+
+## Game modes: Frontline and Breakthrough
+The main switch is in the menu (hub, lever) or `/frontline mode frontline|breakthrough` (a running round is stopped).
+- **Frontline** - the tug-of-war described above (2-4 teams).
+- **Breakthrough** - Red vs Blue only. The defenders start with every point; the attackers take them one by one, in order
+  (first point -> last point). Capturing works as usual (more players than the enemy on the point, capture then hold time, rollback
+  when the point is empty or the defenders are stronger), but the defenders cannot capture - they only stop the attackers. Once a point
+  is taken and held it stays taken and the next point becomes the target. The attackers win when the last point falls.
+  The defenders win when the optional time limit (menu: Settings, or `/frontline timelimit <minutes>`, 0 = off) runs out.
+  Choose the attackers with the banner button on the capture points page or `/frontline attacker red|blue`;
+  the attackers' base is the start of the line (reorder points with `/cappoint move` if needed).
+  Outlines and the top bar show defended (defender colour), being taken (attacker pale colour) and held (attacker colour) points.
+
+Add-ons (Frontline Respawn) keep working: the active sector, the team bases and the active teams are reported the same way in both modes.
