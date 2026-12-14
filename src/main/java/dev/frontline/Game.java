@@ -36,6 +36,9 @@ public final class Game {
 	/** Hook for add-on mods: players for which this returns true never count as present on a point (e.g. players in a deploy screen). */
 	public java.util.function.Predicate<ServerPlayer> ignoredPlayers = p -> false;
 
+	/** Ticks of the running round (Breakthrough time limit). */
+	public long roundTicks;
+
 	private final Map<String, ServerBossEvent> bars = new HashMap<>();
 	private int tickCounter;
 
@@ -140,14 +143,40 @@ public final class Game {
 		for (CapPoint p : data.points) {
 			if (!p.complete()) return new String[]{"cmd.start.incomplete", p.name};
 		}
-		activeIdx = data.centerIndex();
+		activeIdx = data.breakthrough() ? 0 : data.centerIndex();
+		roundTicks = 0;
 		resetPoint();
 		phase = Phase.RUNNING;
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			String lang = Lang.of(p);
-			p.sendSystemMessage(Lang.comp(lang, "chat.roundStart", pointName(data.points.get(activeIdx).name)));
+			if (data.breakthrough()) {
+				p.sendSystemMessage(Lang.comp(lang, "chat.btStart", data.attackerTeam().display(lang),
+						data.defenderTeam().display(lang), pointName(data.points.get(activeIdx).name)));
+			} else {
+				p.sendSystemMessage(Lang.comp(lang, "chat.roundStart", pointName(data.points.get(activeIdx).name)));
+			}
 		}
 		return null;
+	}
+
+	/** Switches between Frontline and Breakthrough; a running round is stopped. */
+	public void setMode(boolean breakthrough) {
+		stop();
+		data.mode = breakthrough ? "BREAKTHROUGH" : "FRONTLINE";
+		activeIdx = 0;
+		resetPoint();
+		save();
+	}
+
+	public void setAttacker(Team t) {
+		stop();
+		data.attacker = (t == Team.BLUE ? Team.BLUE : Team.RED).name();
+		save();
+	}
+
+	public void setTimeLimit(int minutes) {
+		data.breakthroughMinutes = Math.max(0, Math.min(180, minutes));
+		save();
 	}
 
 	public void stop() {
@@ -196,7 +225,15 @@ public final class Game {
 		if (phase != Phase.STOPPED) {
 			CapPoint pt = data.points.isEmpty() ? null : data.points.get(Math.min(activeIdx, data.points.size() - 1));
 			if (pt != null && pt.complete()) {
-				if (phase == Phase.RUNNING) logic(pt);
+				if (phase == Phase.RUNNING) {
+					logic(pt);
+					if (phase == Phase.RUNNING && data.breakthrough()) {
+						roundTicks++;
+						if (data.breakthroughMinutes > 0 && roundTicks >= data.breakthroughMinutes * 1200L) {
+							finish(data.defenderTeam(), "chat.btTimeout");
+						}
+					}
+				}
 				if (phase != Phase.STOPPED) updateBars(pt); // if the round ended in this tick the bar stays hidden
 			}
 		}
@@ -252,6 +289,9 @@ public final class Game {
 			return;
 		}
 
+		// Breakthrough: the defenders already own the point, they can only stop the attackers
+		if (data.breakthrough() && sup == data.defenderTeam() && capTeam == null) return;
+
 		if (capTeam == null || capTeam == sup) {
 			if (capTeam == null) {
 				capTeam = sup;
@@ -305,7 +345,11 @@ public final class Game {
 		resetPoint();
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			String lang = Lang.of(p);
-			p.sendSystemMessage(Lang.comp(lang, "chat.advance", winner.display(lang), pointName(pt.name), pointName(nextName)));
+			if (data.breakthrough()) {
+				p.sendSystemMessage(Lang.comp(lang, "chat.btAdvance", winner.display(lang), pointName(pt.name), pointName(nextName)));
+			} else {
+				p.sendSystemMessage(Lang.comp(lang, "chat.advance", winner.display(lang), pointName(pt.name), pointName(nextName)));
+			}
 		}
 	}
 
@@ -314,14 +358,18 @@ public final class Game {
 	}
 
 	private void finish(Team winner) {
+		finish(winner, data.breakthrough() ? "chat.btFinal" : "chat.final");
+	}
+
+	private void finish(Team winner, String chatKey) {
 		phase = Phase.STOPPED;
 		hideBars();
 		resetPoint();
-		activeIdx = data.centerIndex();
+		activeIdx = data.breakthrough() ? 0 : data.centerIndex();
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			String lang = Lang.of(p);
 			Team mine = teamOf(p);
-			p.sendSystemMessage(Lang.comp(lang, "chat.final", winner.display(lang)));
+			p.sendSystemMessage(Lang.comp(lang, chatKey, winner.display(lang)));
 			net.minecraft.network.chat.MutableComponent title;
 			if (mine == winner) {
 				title = Lang.comp(lang, "title.victory").withStyle(net.minecraft.ChatFormatting.GREEN, net.minecraft.ChatFormatting.BOLD);
@@ -371,6 +419,17 @@ public final class Game {
 			shown = owner;
 			color = owner.barColor;
 			progress = Math.min(1f, (float) (holdTicks / hold));
+		} else if (data.breakthrough()) {
+			// nobody is attacking yet: the point is held by the defenders
+			key = "bar.defended";
+			shown = data.defenderTeam();
+			color = shown.barColor;
+		}
+
+		String timeLeft = "";
+		if (data.breakthrough() && data.breakthroughMinutes > 0) {
+			long left = Math.max(0, data.breakthroughMinutes * 1200L - roundTicks) / 20;
+			timeLeft = String.format(" [%d:%02d]", left / 60, left % 60);
 		}
 
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -386,7 +445,9 @@ public final class Game {
 			Object[] args = shown == null
 					? new Object[]{pt.name}
 					: new Object[]{pt.name, shown.display(lang)};
-			b.setName(Lang.comp(lang, key, args));
+			net.minecraft.network.chat.MutableComponent title = Lang.comp(lang, key, args);
+			if (!timeLeft.isEmpty()) title.append(Component.literal(timeLeft));
+			b.setName(title);
 			b.setColor(color);
 			b.setOverlay(overlay);
 			b.setProgress(progress);
@@ -416,6 +477,8 @@ public final class Game {
 			int rgb;
 			if (phase == Phase.STOPPED) {
 				rgb = 0xDDDDDD;
+			} else if (data.breakthrough() && i != activeIdx) {
+				rgb = i < activeIdx ? data.attackerTeam().fullRgb : data.defenderTeam().fullRgb; // taken / still defended
 			} else if (i != activeIdx) {
 				rgb = 0x9A9A9A;
 			} else if (contested || phase == Phase.PAUSED) {
@@ -424,6 +487,8 @@ public final class Game {
 				rgb = owner().fullRgb;
 			} else if (capTeam != null) {
 				rgb = capTeam.paleRgb;
+			} else if (data.breakthrough()) {
+				rgb = data.defenderTeam().fullRgb;
 			} else {
 				rgb = 0xDDDDDD;
 			}
@@ -474,6 +539,10 @@ public final class Game {
 	// ------------------------------------------------------------------ helpers for editing
 
 	public void swapSides() {
+		if (data.breakthrough()) {
+			setAttacker(data.defenderTeam());
+			return;
+		}
 		for (Team t : Team.values()) data.setStart(t, !data.atStart(t));
 		save();
 	}

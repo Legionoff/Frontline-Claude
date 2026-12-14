@@ -105,6 +105,8 @@ public final class FrontlineMenu extends ChestMenu {
 		return i / 2.0;
 	}
 
+	private static final int[] TIME_LIMITS = {0, 5, 10, 15, 20, 30, 45, 60, 90};
+
 	private static final double[] DECAY_VALUES = {0.25, 0.5, 1, 1.5, 2, 2.5};
 
 	private static double cycleDecay(double v, boolean forward) {
@@ -174,6 +176,9 @@ public final class FrontlineMenu extends ChestMenu {
 		Team mine = Game.INSTANCE.teamOf(viewer);
 		c.set(4, item(Items.NETHER_STAR, Lang.str(lang, "menu.title"), ChatFormatting.GOLD,
 				stateText(lang), Lang.str(lang, "menu.yourTeam", teamName(lang, mine))));
+		boolean bt = Game.INSTANCE.data.breakthrough();
+		c.set(13, item(Items.LEVER, Lang.str(lang, "menu.mode", Lang.str(lang, bt ? "mode.breakthrough" : "mode.frontline")),
+				ChatFormatting.GOLD, Lang.str(lang, bt ? "mode.breakthrough.lore" : "mode.frontline.lore"), Lang.str(lang, "mode.switch")));
 		c.set(19, item(Items.CLOCK, Lang.str(lang, "menu.hub.round"), ChatFormatting.GREEN, Lang.str(lang, "menu.hub.round.lore")));
 		c.set(21, item(Items.BEACON, Lang.str(lang, "menu.hub.points"), ChatFormatting.GOLD, Lang.str(lang, "menu.hub.points.lore")));
 		c.set(23, item(banner(null), Lang.str(lang, "menu.hub.teams"), ChatFormatting.AQUA, Lang.str(lang, "menu.hub.teams.lore")));
@@ -208,8 +213,13 @@ public final class FrontlineMenu extends ChestMenu {
 		c.set(29, item(Items.REPEATER, Lang.str(lang, "item.capDecay", fmt(d.captureDecay)), ChatFormatting.WHITE, Lang.str(lang, "item.capDecay.lore"), l1, l2));
 		c.set(31, item(Items.COMPARATOR, Lang.str(lang, "item.holdDecay", fmt(d.holdDecay)), ChatFormatting.WHITE, Lang.str(lang, "item.holdDecay.lore"), l1, l2));
 		c.set(33, item(Items.SUGAR, Lang.str(lang, "item.rollbackAccel", fmt(d.rollbackAccel)), ChatFormatting.AQUA, Lang.str(lang, "item.rollbackAccel.lore"), l1, l2));
-		c.set(22, item(banner(null), Lang.str(lang, "item.teamCount", d.teamCount), ChatFormatting.AQUA,
-				Lang.str(lang, "item.teamCount.lore"), l1, l2));
+		if (d.breakthrough()) {
+			c.set(22, item(Items.CLOCK, Lang.str(lang, "item.timeLimit", Cmds.timeText(lang, d.breakthroughMinutes)), ChatFormatting.AQUA,
+					Lang.str(lang, "item.timeLimit.lore"), l1, l2));
+		} else {
+			c.set(22, item(banner(null), Lang.str(lang, "item.teamCount", d.teamCount), ChatFormatting.AQUA,
+					Lang.str(lang, "item.teamCount.lore"), l1, l2));
+		}
 		c.set(38, item(Items.WRITABLE_BOOK, Lang.str(lang, "item.savePreset", PRESET), ChatFormatting.GOLD));
 		c.set(42, item(Items.BOOK, Lang.str(lang, "item.loadPreset", PRESET), ChatFormatting.GOLD));
 		back(c, lang, 49);
@@ -228,7 +238,12 @@ public final class FrontlineMenu extends ChestMenu {
 					Lang.str(lang, "item.point.lore1"), Lang.str(lang, "item.point.lore2"), Lang.str(lang, "item.point.lore3")));
 		}
 		back(c, lang, 49);
-		c.set(48, item(Items.COMPASS, Lang.str(lang, "menu.sides"), ChatFormatting.AQUA, Lang.str(lang, "menu.sides.lore")));
+		if (d.breakthrough()) {
+			c.set(48, item(banner(d.attackerTeam()), Lang.str(lang, "menu.attacker", Lang.str(lang, d.attackerTeam().key)),
+					d.attackerTeam().fmt, Lang.str(lang, "menu.attacker.lore")));
+		} else {
+			c.set(48, item(Items.COMPASS, Lang.str(lang, "menu.sides"), ChatFormatting.AQUA, Lang.str(lang, "menu.sides.lore")));
+		}
 		c.set(50, item(Items.NETHER_STAR, Lang.str(lang, "item.createPoint"), ChatFormatting.GOLD));
 	}
 
@@ -390,8 +405,13 @@ public final class FrontlineMenu extends ChestMenu {
 		broadcastChanges();
 	}
 
+	private static Game g0() {
+		return Game.INSTANCE;
+	}
+
 	private void clickHub(ServerPlayer sp, int slot) {
 		switch (slot) {
+			case 13 -> g0().setMode(!g0().data.breakthrough());
 			case 19 -> page = Page.ROUND;
 			case 21 -> page = Page.POINTS;
 			case 23 -> { page = Page.TEAMS; teamPage = 0; }
@@ -434,8 +454,18 @@ public final class FrontlineMenu extends ChestMenu {
 			case 31 -> d.holdDecay = cycleDecay(d.holdDecay, button != 1);
 			case 33 -> d.rollbackAccel = cycle(d.rollbackAccel, button != 1, 2, 10);
 			case 22 -> {
-				int n = d.teamCount + (button == 1 ? -1 : 1);
-				g.setTeamCount(n > 4 ? 2 : (n < 2 ? 4 : n));
+				if (d.breakthrough()) {
+					int cur = d.breakthroughMinutes;
+					int best = 0;
+					for (int i = 0; i < TIME_LIMITS.length; i++) {
+						if (Math.abs(TIME_LIMITS[i] - cur) < Math.abs(TIME_LIMITS[best] - cur)) best = i;
+					}
+					int n = TIME_LIMITS.length;
+					g.setTimeLimit(TIME_LIMITS[(best + (button == 1 ? n - 1 : 1)) % n]);
+				} else {
+					int n = d.teamCount + (button == 1 ? -1 : 1);
+					g.setTeamCount(n > 4 ? 2 : (n < 2 ? 4 : n));
+				}
 			}
 			case 38 -> {
 				Storage.savePreset(d, PRESET);
@@ -459,7 +489,8 @@ public final class FrontlineMenu extends ChestMenu {
 			return;
 		}
 		if (slot == 48) {
-			page = Page.SIDES;
+			if (d.breakthrough()) g.setAttacker(d.defenderTeam()); // swap attackers and defenders
+			else page = Page.SIDES;
 			return;
 		}
 		if (slot == 50) {

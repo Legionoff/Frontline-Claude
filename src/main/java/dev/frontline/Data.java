@@ -19,6 +19,12 @@ public final class Data {
 	public double rollbackAccel = 2.0;
 	/** how many teams take part (2..4): Red, Blue, then Yellow, Green */
 	public int teamCount = 2;
+	/** FRONTLINE (tug-of-war) or BREAKTHROUGH (attackers take the defenders' points one by one, Red vs Blue only) */
+	public String mode = "FRONTLINE";
+	/** Breakthrough: the attacking team (RED or BLUE); the attackers' base is at the start of the line. */
+	public String attacker = "RED";
+	/** Breakthrough: defenders win when this many minutes pass (0 = no limit) */
+	public int breakthroughMinutes = 0;
 	public String center;
 	public List<CapPoint> points = new ArrayList<>();
 	/** player UUID -> team name */
@@ -36,6 +42,21 @@ public final class Data {
 		holdDecay = p.holdDecay;
 		rollbackAccel = p.rollbackAccel;
 		teamCount = Math.max(2, Math.min(4, p.teamCount));
+		mode = p.mode == null ? "FRONTLINE" : p.mode;
+		attacker = p.attacker == null ? "RED" : p.attacker;
+		breakthroughMinutes = Math.max(0, p.breakthroughMinutes);
+	}
+
+	public boolean breakthrough() {
+		return "BREAKTHROUGH".equalsIgnoreCase(mode);
+	}
+
+	public Team attackerTeam() {
+		return Team.parse(attacker) == Team.BLUE ? Team.BLUE : Team.RED;
+	}
+
+	public Team defenderTeam() {
+		return attackerTeam() == Team.RED ? Team.BLUE : Team.RED;
 	}
 
 	private void ensureSides() {
@@ -47,6 +68,7 @@ public final class Data {
 
 	/** true: the team's base is at the first point and it pushes toward the last point. */
 	public boolean atStart(Team t) {
+		if (breakthrough()) return t == attackerTeam(); // attackers always start at the first point
 		ensureSides();
 		return startTeams.contains(t.name());
 	}
@@ -58,7 +80,9 @@ public final class Data {
 	}
 
 	public boolean isActive(Team t) {
-		return t != null && t.ordinal() < Math.max(2, Math.min(4, teamCount));
+		if (t == null) return false;
+		if (breakthrough()) return t == Team.RED || t == Team.BLUE; // Breakthrough is always Red vs Blue
+		return t.ordinal() < Math.max(2, Math.min(4, teamCount));
 	}
 
 	public List<Team> activeTeams() {

@@ -54,6 +54,24 @@ public final class Cmds {
 		return Commands.literal(name).requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
 	}
 
+	public static String timeText(String lang, int minutes) {
+		return minutes <= 0 ? Lang.str(lang, "value.off") : Lang.str(lang, "value.minutes", minutes);
+	}
+
+	private static int setMode(CommandContext<CommandSourceStack> c, boolean breakthrough) {
+		Game.INSTANCE.setMode(breakthrough);
+		String lang = Lang.of(c.getSource());
+		ok(c, "cmd.mode", Lang.str(lang, breakthrough ? "mode.breakthrough" : "mode.frontline"));
+		return 1;
+	}
+
+	private static int setAttacker(CommandContext<CommandSourceStack> c, Team t) {
+		Game.INSTANCE.setAttacker(t);
+		String lang = Lang.of(c.getSource());
+		ok(c, "cmd.attacker", data().attackerTeam().display(lang), data().defenderTeam().display(lang));
+		return 1;
+	}
+
 	private static void sidesInfo(CommandContext<CommandSourceStack> c) {
 		String lang = Lang.of(c.getSource());
 		java.util.List<String> start = new java.util.ArrayList<>(), end = new java.util.ArrayList<>();
@@ -63,6 +81,7 @@ public final class Cmds {
 	}
 
 	private static int setSide(CommandContext<CommandSourceStack> c, Team t, boolean start) {
+		if (data().breakthrough()) return fail(c, "cmd.btSides");
 		data().setStart(t, start);
 		Game.INSTANCE.save();
 		sidesInfo(c);
@@ -132,6 +151,17 @@ public final class Cmds {
 			sidesInfo(c);
 			return 1;
 		}));
+		fl.then(adminLit("mode")
+				.then(Commands.literal("frontline").executes(x -> setMode(x, false)))
+				.then(Commands.literal("breakthrough").executes(x -> setMode(x, true))));
+		fl.then(adminLit("attacker")
+				.then(Commands.literal("red").executes(x -> setAttacker(x, Team.RED)))
+				.then(Commands.literal("blue").executes(x -> setAttacker(x, Team.BLUE))));
+		fl.then(adminLit("timelimit").then(Commands.argument("minutes", IntegerArgumentType.integer(0, 180)).executes(x -> {
+			Game.INSTANCE.setTimeLimit(IntegerArgumentType.getInteger(x, "minutes"));
+			ok(x, "cmd.timelimit", timeText(Lang.of(x.getSource()), data().breakthroughMinutes));
+			return 1;
+		})));
 		LiteralArgumentBuilder<CommandSourceStack> side = adminLit("side");
 		for (Team t : Team.values()) {
 			side.then(Commands.literal(t.name().toLowerCase())
