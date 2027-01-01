@@ -508,16 +508,19 @@ public final class Game {
 	 */
 	private void drawRect(ServerLevel level, CapPoint pt, int rgb) {
 		DustParticleOptions opt = new DustParticleOptions(rgb, 1.4f);
-		double y = pt.minY() + 0.15;
 		double x0 = pt.minX(), x1 = pt.maxX(), z0 = pt.minZ(), z1 = pt.maxZ();
+		java.util.List<double[]> loop = pt.outline();
+		java.util.List<Double> levels = pt.levelHeights(data.outlineLevels, data.outlineStep);
 		for (ServerPlayer p : level.players()) {
 			double dx = Math.max(Math.max(x0 - p.getX(), 0), p.getX() - x1);
 			double dz = Math.max(Math.max(z0 - p.getZ(), 0), p.getZ() - z1);
 			if (dx * dx + dz * dz > DRAW_RANGE * DRAW_RANGE) continue;
-			line(level, p, opt, x0, y, z0, x1, y, z0, 1.0);
-			line(level, p, opt, x0, y, z1, x1, y, z1, 1.0);
-			line(level, p, opt, x0, y, z0, x0, y, z1, 1.0);
-			line(level, p, opt, x1, y, z0, x1, y, z1, 1.0);
+			for (double y : levels) {
+				for (int i = 0; i < loop.size(); i++) {
+					double[] a = loop.get(i), b = loop.get((i + 1) % loop.size());
+					line(level, p, opt, a[0], y, a[1], b[0], y, b[1], 1.0);
+				}
+			}
 		}
 	}
 

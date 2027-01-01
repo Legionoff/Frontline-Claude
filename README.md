@@ -56,3 +56,14 @@ The main switch is in the menu (hub, lever) or `/frontline mode frontline|breakt
   Outlines and the top bar show defended (defender colour), being taken (attacker pale colour) and held (attacker colour) points.
 
 Add-ons (Frontline Respawn) keep working: the active sector, the team bases and the active teams are reported the same way in both modes.
+
+## Beta: polygon points and multi-level outlines (1.3.0-beta)
+This branch (`beta`) is a test version; the stable jar stays on `main` / the **latest** release.
+- **Shapes.** Every point is a *box* (pos1/pos2, as before) or a *polygon* with any number of corners (at least 3), extruded between a bottom and a top.
+  Menu: Capture points > click a point > *Shape*; polygon points get *Add corner at my position*, *Remove last corner*, *Remove all corners*,
+  *Set bottom / top to my height*. Switching a box to a polygon turns it into a 4-corner polygon, so nothing has to be set again.
+  Commands: `/cappoint shape <name> box|polygon`, `/cappoint vertex <name> add [x y z] | remove <n> | clear`, `/cappoint height <name> <min> <max>`.
+  Corners are block positions (their centres are used); the height is taken from the lowest and highest corner unless set with `height` / the menu.
+- **Outline levels.** The outline can be drawn on several heights at once: *Outline levels* (1-8) and *Level spacing* (auto = spread evenly up to the top,
+  or every N blocks) in Settings, or `/frontline outline levels <1-8>` and `/frontline outline step <0-32>`. Works for boxes and polygons and can be changed at any time.
+- Worlds saved with this beta keep polygon data in `frontline_points.json`; the stable 1.2.0 ignores it (polygon points would count as incomplete there).

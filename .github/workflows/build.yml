@@ -24,15 +24,23 @@ jobs:
       - name: Server smoke test
         run: |
           mkdir -p run && echo "eula=true" > run/eula.txt
-          printf 'cappoint create A\ncappoint create "Центр"\ncappoint edge A pos1 0 60 0\ncappoint edge A pos2 5 65 5\ncappoint edge "Центр" pos1 10 60 0\ncappoint edge "Центр" pos2 15 65 5\ncappoint list\nfrontline time capture 5\nfrontline time hold 5\nfrontline start\nfrontline pause\nfrontline resume\nfrontline swap\nfrontline preset save test\nfrontline preset list\nfrontline stop\nfrontline mode breakthrough\nfrontline attacker blue\nfrontline timelimit 10\nfrontline start\nfrontline swap\nfrontline stop\nfrontline mode frontline\nstop\n' > /tmp/cmds.txt
+          printf 'cappoint create A\ncappoint create "Центр"\ncappoint edge A pos1 0 60 0\ncappoint edge A pos2 5 65 5\ncappoint edge "Центр" pos1 10 60 0\ncappoint edge "Центр" pos2 15 65 5\ncappoint list\ncappoint create P\ncappoint shape P polygon\ncappoint vertex P add 0 60 20\ncappoint vertex P add 10 60 20\ncappoint vertex P add 10 60 30\ncappoint vertex P add 0 60 35\ncappoint height P 60 70\ncappoint vertex P remove 4\ncappoint vertex P add 0 60 30\ncappoint shape P box\ncappoint shape P polygon\nfrontline outline levels 3\nfrontline outline step 2\ncappoint list\ncappoint remove P\nfrontline outline levels 1\nfrontline outline step 0\nfrontline time capture 5\nfrontline time hold 5\nfrontline start\nfrontline pause\nfrontline resume\nfrontline swap\nfrontline preset save test\nfrontline preset list\nfrontline stop\nfrontline mode breakthrough\nfrontline attacker blue\nfrontline timelimit 10\nfrontline start\nfrontline swap\nfrontline stop\nfrontline mode frontline\nstop\n' > /tmp/cmds.txt
           (sleep 90; cat /tmp/cmds.txt; sleep 25) | timeout 400 gradle runServer --no-daemon 2>&1 | tee /tmp/server.log || true
           grep -q "Frontline Gamemode loaded" /tmp/server.log
           ! grep -E "Exception|ERROR" /tmp/server.log | grep -vi "WARN" | grep -i frontline
-          grep -E "Point A created|Capture points|Round started|Preset test saved|Presets:|Game mode:|Attackers:|Time limit:|Breakthrough!" /tmp/server.log
+          grep -E "Point A created|Capture points|Round started|Preset test saved|Presets:|Game mode:|Attackers:|Time limit:|Breakthrough!|corner|Outline:|is now:" /tmp/server.log
       - uses: actions/upload-artifact@v4
         with:
           name: frontline-gamemode
           path: build/libs/*.jar
+      - name: Publish beta release
+        if: github.ref == 'refs/heads/beta'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -f build/libs/*-sources.jar
+          gh release delete beta --yes --cleanup-tag || true
+          gh release create beta build/libs/*.jar --prerelease --target beta --title "Beta build" --notes "Automatic BETA build from the beta branch ($GITHUB_SHA). Not the stable version."
       - name: Publish rolling release
         if: github.ref == 'refs/heads/main'
         env:

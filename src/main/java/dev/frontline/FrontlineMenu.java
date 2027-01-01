@@ -105,6 +105,8 @@ public final class FrontlineMenu extends ChestMenu {
 		return i / 2.0;
 	}
 
+	private static final int[] OUTLINE_STEPS = {0, 1, 2, 3, 4, 5, 8, 10, 16, 32};
+
 	private static final int[] TIME_LIMITS = {0, 5, 10, 15, 20, 30, 45, 60, 90};
 
 	private static final double[] DECAY_VALUES = {0.25, 0.5, 1, 1.5, 2, 2.5};
@@ -213,6 +215,10 @@ public final class FrontlineMenu extends ChestMenu {
 		c.set(29, item(Items.REPEATER, Lang.str(lang, "item.capDecay", fmt(d.captureDecay)), ChatFormatting.WHITE, Lang.str(lang, "item.capDecay.lore"), l1, l2));
 		c.set(31, item(Items.COMPARATOR, Lang.str(lang, "item.holdDecay", fmt(d.holdDecay)), ChatFormatting.WHITE, Lang.str(lang, "item.holdDecay.lore"), l1, l2));
 		c.set(33, item(Items.SUGAR, Lang.str(lang, "item.rollbackAccel", fmt(d.rollbackAccel)), ChatFormatting.AQUA, Lang.str(lang, "item.rollbackAccel.lore"), l1, l2));
+		c.set(20, item(Items.LADDER, Lang.str(lang, "item.outlineLevels", d.outlineLevels), ChatFormatting.AQUA,
+				Lang.str(lang, "item.outlineLevels.lore"), Lang.str(lang, "item.cycle.lore1"), Lang.str(lang, "item.cycle.lore2")));
+		c.set(24, item(Items.STICK, Lang.str(lang, "item.outlineStep", Cmds.stepText(lang, d.outlineStep)), ChatFormatting.AQUA,
+				Lang.str(lang, "item.outlineStep.lore"), Lang.str(lang, "item.cycle.lore1"), Lang.str(lang, "item.cycle.lore2")));
 		if (d.breakthrough()) {
 			c.set(22, item(Items.CLOCK, Lang.str(lang, "item.timeLimit", Cmds.timeText(lang, d.breakthroughMinutes)), ChatFormatting.AQUA,
 					Lang.str(lang, "item.timeLimit.lore"), l1, l2));
@@ -257,8 +263,20 @@ public final class FrontlineMenu extends ChestMenu {
 		CapPoint p = d.points.get(editing);
 		c.set(4, item(Items.BEACON, Lang.str(lang, "item.pointInfo", p.name, editing + 1, d.points.size()), ChatFormatting.GOLD,
 				editing == d.centerIndex() ? Lang.str(lang, "cmd.list.center") : "-"));
-		c.set(10, item(Items.DYE.lime(), Lang.str(lang, "item.setPos1"), ChatFormatting.GREEN, coords(p.p1, lang)));
-		c.set(12, item(Items.DYE.cyan(), Lang.str(lang, "item.setPos2"), ChatFormatting.AQUA, coords(p.p2, lang)));
+		if (p.polygon()) {
+			int n = p.verts == null ? 0 : p.verts.size();
+			c.set(10, item(Items.DYE.lime(), Lang.str(lang, "item.addVertex"), ChatFormatting.GREEN, Lang.str(lang, "item.addVertex.lore", n)));
+			c.set(11, item(Items.DYE.red(), Lang.str(lang, "item.removeVertex"), ChatFormatting.RED));
+			c.set(12, item(Items.TNT, Lang.str(lang, "item.clearVertices"), ChatFormatting.RED));
+			String range = p.complete() ? (int) p.minY() + " .. " + ((int) p.maxY() - 1) : "-";
+			c.set(19, item(Items.DYE.orange(), Lang.str(lang, "item.setBottom"), ChatFormatting.GOLD, Lang.str(lang, "item.heightRange", range)));
+			c.set(20, item(Items.DYE.magenta(), Lang.str(lang, "item.setTop"), ChatFormatting.GOLD, Lang.str(lang, "item.heightRange", range)));
+		} else {
+			c.set(10, item(Items.DYE.lime(), Lang.str(lang, "item.setPos1"), ChatFormatting.GREEN, coords(p.p1, lang)));
+			c.set(12, item(Items.DYE.cyan(), Lang.str(lang, "item.setPos2"), ChatFormatting.AQUA, coords(p.p2, lang)));
+		}
+		c.set(32, item(Items.PAINTING, Lang.str(lang, "item.shape", Lang.str(lang, p.polygon() ? "shape.polygon" : "shape.box")),
+				ChatFormatting.AQUA, Lang.str(lang, "item.shape.lore")));
 		c.set(14, item(Items.NETHER_STAR, Lang.str(lang, "item.setCenter"), ChatFormatting.GOLD));
 		c.set(16, item(Items.BARRIER, Lang.str(lang, "item.delete"), ChatFormatting.RED));
 		c.set(22, item(Items.NAME_TAG, Lang.str(lang, "item.rename"), ChatFormatting.YELLOW, p.name));
@@ -453,6 +471,18 @@ public final class FrontlineMenu extends ChestMenu {
 			case 29 -> d.captureDecay = cycleDecay(d.captureDecay, button != 1);
 			case 31 -> d.holdDecay = cycleDecay(d.holdDecay, button != 1);
 			case 33 -> d.rollbackAccel = cycle(d.rollbackAccel, button != 1, 2, 10);
+			case 20 -> {
+				int n = d.outlineLevels + (button == 1 ? -1 : 1);
+				d.outlineLevels = n > 8 ? 1 : (n < 1 ? 8 : n);
+			}
+			case 24 -> {
+				int best = 0;
+				for (int i = 0; i < OUTLINE_STEPS.length; i++) {
+					if (Math.abs(OUTLINE_STEPS[i] - d.outlineStep) < Math.abs(OUTLINE_STEPS[best] - d.outlineStep)) best = i;
+				}
+				int n = OUTLINE_STEPS.length;
+				d.outlineStep = OUTLINE_STEPS[(best + (button == 1 ? n - 1 : 1)) % n];
+			}
 			case 22 -> {
 				if (d.breakthrough()) {
 					int cur = d.breakthroughMinutes;
@@ -513,6 +543,41 @@ public final class FrontlineMenu extends ChestMenu {
 		else { editing = idx; page = Page.POINT_EDIT; }                               // left click: settings
 	}
 
+	/** Corner editing of a polygon point. @return true if the slot was one of its buttons */
+	private boolean clickPolygonTools(ServerPlayer sp, CapPoint p, int slot, String lang) {
+		Game g = Game.INSTANCE;
+		int x = sp.blockPosition().getX(), y = sp.blockPosition().getY(), z = sp.blockPosition().getZ();
+		switch (slot) {
+			case 10 -> {
+				g.stop();
+				p.addVertex(x, y, z, sp.level().dimension().toString());
+				sp.sendSystemMessage(Lang.comp(lang, "cmd.vertex.added", p.name, p.verts.size(), x + " " + y + " " + z));
+			}
+			case 11 -> {
+				g.stop();
+				if (p.removeVertex(-1)) sp.sendSystemMessage(Lang.comp(lang, "cmd.vertex.removed", p.name, (p.verts == null ? 0 : p.verts.size()) + 1));
+			}
+			case 12 -> {
+				g.stop();
+				p.clearVertices();
+				sp.sendSystemMessage(Lang.comp(lang, "cmd.vertex.cleared", p.name));
+			}
+			case 19 -> {
+				p.yMin = y;
+				if (p.yMax == null) p.yMax = (int) p.maxY() - 1;
+			}
+			case 20 -> {
+				p.yMax = y;
+				if (p.yMin == null) p.yMin = (int) p.minY();
+			}
+			default -> {
+				return false;
+			}
+		}
+		g.save();
+		return true;
+	}
+
 	private void clickPointEdit(ServerPlayer sp, int slot, String lang) {
 		Game g = Game.INSTANCE;
 		Data d = g.data;
@@ -521,7 +586,13 @@ public final class FrontlineMenu extends ChestMenu {
 			return;
 		}
 		CapPoint p = d.points.get(editing);
+		if (p.polygon() && clickPolygonTools(sp, p, slot, lang)) return;
 		switch (slot) {
+			case 32 -> {
+				g.stop();
+				p.setShape(!p.polygon());
+				g.save();
+			}
 			case 10, 12 -> {
 				int[] v = new int[]{sp.blockPosition().getX(), sp.blockPosition().getY(), sp.blockPosition().getZ()};
 				if (slot == 10) p.p1 = v;

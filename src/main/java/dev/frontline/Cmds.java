@@ -58,6 +58,14 @@ public final class Cmds {
 		return minutes <= 0 ? Lang.str(lang, "value.off") : Lang.str(lang, "value.minutes", minutes);
 	}
 
+	public static String stepText(String lang, int step) {
+		return step <= 0 ? Lang.str(lang, "value.auto") : Lang.str(lang, "value.blocks", step);
+	}
+
+	private static void outlineInfo(CommandContext<CommandSourceStack> c) {
+		ok(c, "cmd.outline", data().outlineLevels, stepText(Lang.of(c.getSource()), data().outlineStep));
+	}
+
 	private static int setMode(CommandContext<CommandSourceStack> c, boolean breakthrough) {
 		Game.INSTANCE.setMode(breakthrough);
 		String lang = Lang.of(c.getSource());
@@ -115,6 +123,17 @@ public final class Cmds {
 						.then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> edge(c, 1, BlockPosArgument.getBlockPos(c, "pos")))))
 				.then(Commands.literal("pos2").executes(c -> edge(c, 2, null))
 						.then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(c -> edge(c, 2, BlockPosArgument.getBlockPos(c, "pos")))))));
+		cap.then(Commands.literal("shape").then(pointArg()
+				.then(Commands.literal("box").executes(x -> shape(x, false)))
+				.then(Commands.literal("polygon").executes(x -> shape(x, true)))));
+		cap.then(Commands.literal("vertex").then(pointArg()
+				.then(Commands.literal("add").executes(x -> vertexAdd(x, null))
+						.then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(x -> vertexAdd(x, BlockPosArgument.getBlockPos(x, "pos")))))
+				.then(Commands.literal("remove").then(Commands.argument("index", IntegerArgumentType.integer(1)).executes(x -> vertexRemove(x, IntegerArgumentType.getInteger(x, "index") - 1))))
+				.then(Commands.literal("clear").executes(x -> vertexClear(x)))));
+		cap.then(Commands.literal("height").then(pointArg()
+				.then(Commands.argument("min", IntegerArgumentType.integer(-2048, 2048))
+						.then(Commands.argument("max", IntegerArgumentType.integer(-2048, 2048)).executes(Cmds::height)))));
 		d.register(cap);
 
 		// /frontline itself is open to everybody (menu, join); every other subcommand needs operator rights
@@ -151,6 +170,19 @@ public final class Cmds {
 			sidesInfo(c);
 			return 1;
 		}));
+		fl.then(adminLit("outline")
+				.then(Commands.literal("levels").then(Commands.argument("count", IntegerArgumentType.integer(1, 8)).executes(x -> {
+					data().outlineLevels = IntegerArgumentType.getInteger(x, "count");
+					Game.INSTANCE.save();
+					outlineInfo(x);
+					return 1;
+				})))
+				.then(Commands.literal("step").then(Commands.argument("blocks", IntegerArgumentType.integer(0, 32)).executes(x -> {
+					data().outlineStep = IntegerArgumentType.getInteger(x, "blocks");
+					Game.INSTANCE.save();
+					outlineInfo(x);
+					return 1;
+				}))));
 		fl.then(adminLit("mode")
 				.then(Commands.literal("frontline").executes(x -> setMode(x, false)))
 				.then(Commands.literal("breakthrough").executes(x -> setMode(x, true))));
@@ -295,10 +327,66 @@ public final class Cmds {
 		return 1;
 	}
 
+	private static CapPoint pointOf(CommandContext<CommandSourceStack> c) {
+		return data().find(StringArgumentType.getString(c, "name"));
+	}
+
+	private static int shape(CommandContext<CommandSourceStack> c, boolean polygon) {
+		CapPoint p = pointOf(c);
+		if (p == null) return fail(c, "cmd.unknown", StringArgumentType.getString(c, "name"));
+		Game.INSTANCE.stop();
+		p.setShape(polygon);
+		Game.INSTANCE.save();
+		ok(c, "cmd.shape", p.name, Lang.str(Lang.of(c.getSource()), polygon ? "shape.polygon" : "shape.box"));
+		return 1;
+	}
+
+	private static int vertexAdd(CommandContext<CommandSourceStack> c, BlockPos pos) {
+		CapPoint p = pointOf(c);
+		if (p == null) return fail(c, "cmd.unknown", StringArgumentType.getString(c, "name"));
+		if (!p.polygon()) p.setShape(true);
+		BlockPos bp = pos != null ? pos : BlockPos.containing(c.getSource().getPosition());
+		p.addVertex(bp.getX(), bp.getY(), bp.getZ(), c.getSource().getLevel().dimension().toString());
+		Game.INSTANCE.save();
+		ok(c, "cmd.vertex.added", p.name, p.verts.size(), bp.getX() + " " + bp.getY() + " " + bp.getZ());
+		return 1;
+	}
+
+	private static int vertexRemove(CommandContext<CommandSourceStack> c, int index) {
+		CapPoint p = pointOf(c);
+		if (p == null) return fail(c, "cmd.unknown", StringArgumentType.getString(c, "name"));
+		if (!p.removeVertex(index)) return fail(c, "cmd.vertex.missing", index + 1);
+		Game.INSTANCE.save();
+		ok(c, "cmd.vertex.removed", p.name, index + 1);
+		return 1;
+	}
+
+	private static int vertexClear(CommandContext<CommandSourceStack> c) {
+		CapPoint p = pointOf(c);
+		if (p == null) return fail(c, "cmd.unknown", StringArgumentType.getString(c, "name"));
+		p.clearVertices();
+		Game.INSTANCE.save();
+		ok(c, "cmd.vertex.cleared", p.name);
+		return 1;
+	}
+
+	private static int height(CommandContext<CommandSourceStack> c) {
+		CapPoint p = pointOf(c);
+		if (p == null) return fail(c, "cmd.unknown", StringArgumentType.getString(c, "name"));
+		if (!p.polygon()) return fail(c, "cmd.height.box", p.name);
+		int a = IntegerArgumentType.getInteger(c, "min"), b = IntegerArgumentType.getInteger(c, "max");
+		p.yMin = Math.min(a, b);
+		p.yMax = Math.max(a, b);
+		Game.INSTANCE.save();
+		ok(c, "cmd.height", p.name, p.yMin, p.yMax);
+		return 1;
+	}
+
 	private static int edge(CommandContext<CommandSourceStack> c, int which, BlockPos pos) {
 		String name = StringArgumentType.getString(c, "name");
 		CapPoint p = data().find(name);
 		if (p == null) return fail(c, "cmd.unknown", name);
+		if (p.polygon()) return fail(c, "cmd.edge.polygon", p.name);
 		BlockPos bp = pos != null ? pos : BlockPos.containing(c.getSource().getPosition());
 		int[] v = new int[]{bp.getX(), bp.getY(), bp.getZ()};
 		if (which == 1) p.p1 = v;
