@@ -169,11 +169,16 @@
   "cmd.height": "Точка %s: висота від %s до %s.",
   "cmd.height.box": "Точка %s — прямокутник: її висота задається через pos1/pos2.",
   "cmd.edge.polygon": "Точка %s — багатокутник: використовуйте /cappoint vertex або /cappoint shape %s box.",
-  "item.outlineLevels": "Рівнів лінії: %s",
-  "item.outlineLevels.lore": "Скільки ліній малюється одна над одною (1 = лише знизу)",
-  "item.outlineStep": "Відстань між рівнями: %s",
-  "item.outlineStep.lore": "Блоків між лініями (авто = рівномірно до верху)",
   "value.auto": "авто",
   "value.blocks": "%s бл.",
-  "cmd.outline": "Лінія: рівнів %s, відстань %s."
+  "item.outlineAdd": "Додати лінію на моїй висоті",
+  "item.outlineAdd.lore": "Зараз ліній: %s (нижня малюється завжди)",
+  "item.outlineRemove": "Прибрати найвищу дод. лінію",
+  "item.outlineClear": "Прибрати всі дод. лінії",
+  "cmd.outline.added": "%s: лінію додано на Y=%s. Дод. лінії: %s",
+  "cmd.outline.removed": "%s: лінію прибрано. Дод. лінії: %s",
+  "cmd.outline.cleared": "%s: усі дод. лінії прибрано.",
+  "cmd.outline.exists": "%s: на Y=%s вже є лінія (або досягнуто ліміт 16).",
+  "cmd.outline.none": "%s: такої дод. лінії немає.",
+  "cmd.outline.list": "%s: дод. лінії на Y: %s"
 }

@@ -62,10 +62,6 @@ public final class Cmds {
 		return step <= 0 ? Lang.str(lang, "value.auto") : Lang.str(lang, "value.blocks", step);
 	}
 
-	private static void outlineInfo(CommandContext<CommandSourceStack> c) {
-		ok(c, "cmd.outline", data().outlineLevels, stepText(Lang.of(c.getSource()), data().outlineStep));
-	}
-
 	private static int setMode(CommandContext<CommandSourceStack> c, boolean breakthrough) {
 		Game.INSTANCE.setMode(breakthrough);
 		String lang = Lang.of(c.getSource());
@@ -131,6 +127,13 @@ public final class Cmds {
 						.then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(x -> vertexAdd(x, BlockPosArgument.getBlockPos(x, "pos")))))
 				.then(Commands.literal("remove").then(Commands.argument("index", IntegerArgumentType.integer(1)).executes(x -> vertexRemove(x, IntegerArgumentType.getInteger(x, "index") - 1))))
 				.then(Commands.literal("clear").executes(x -> vertexClear(x)))));
+		cap.then(Commands.literal("outline").then(pointArg()
+				.then(Commands.literal("add").executes(x -> outlineAdd(x, null))
+						.then(Commands.argument("y", IntegerArgumentType.integer(-2048, 4096)).executes(x -> outlineAdd(x, IntegerArgumentType.getInteger(x, "y")))))
+				.then(Commands.literal("remove").executes(x -> outlineRemove(x, null))
+						.then(Commands.argument("y", IntegerArgumentType.integer(-2048, 4096)).executes(x -> outlineRemove(x, IntegerArgumentType.getInteger(x, "y")))))
+				.then(Commands.literal("clear").executes(x -> outlineClear(x)))
+				.then(Commands.literal("list").executes(x -> outlineList(x)))));
 		cap.then(Commands.literal("height").then(pointArg()
 				.then(Commands.argument("min", IntegerArgumentType.integer(-2048, 2048))
 						.then(Commands.argument("max", IntegerArgumentType.integer(-2048, 2048)).executes(Cmds::height)))));
@@ -170,19 +173,6 @@ public final class Cmds {
 			sidesInfo(c);
 			return 1;
 		}));
-		fl.then(adminLit("outline")
-				.then(Commands.literal("levels").then(Commands.argument("count", IntegerArgumentType.integer(1, 8)).executes(x -> {
-					data().outlineLevels = IntegerArgumentType.getInteger(x, "count");
-					Game.INSTANCE.save();
-					outlineInfo(x);
-					return 1;
-				})))
-				.then(Commands.literal("step").then(Commands.argument("blocks", IntegerArgumentType.integer(0, 32)).executes(x -> {
-					data().outlineStep = IntegerArgumentType.getInteger(x, "blocks");
-					Game.INSTANCE.save();
-					outlineInfo(x);
-					return 1;
-				}))));
 		fl.then(adminLit("mode")
 				.then(Commands.literal("frontline").executes(x -> setMode(x, false)))
 				.then(Commands.literal("breakthrough").executes(x -> setMode(x, true))));
@@ -367,6 +357,48 @@ public final class Cmds {
 		p.clearVertices();
 		Game.INSTANCE.save();
 		ok(c, "cmd.vertex.cleared", p.name);
+		return 1;
+	}
+
+	private static String outlineText(CapPoint p) {
+		if (p.outlineYs == null || p.outlineYs.isEmpty()) return "-";
+		StringBuilder b = new StringBuilder();
+		for (int y : p.outlineYs) b.append(b.length() == 0 ? "" : ", ").append(y);
+		return b.toString();
+	}
+
+	private static int outlineAdd(CommandContext<CommandSourceStack> c, Integer y) {
+		CapPoint p = pointOf(c);
+		if (p == null) return fail(c, "cmd.unknown", StringArgumentType.getString(c, "name"));
+		int yy = y != null ? y : BlockPos.containing(c.getSource().getPosition()).getY();
+		if (!p.addOutlineLevel(yy)) return fail(c, "cmd.outline.exists", p.name, yy);
+		Game.INSTANCE.save();
+		ok(c, "cmd.outline.added", p.name, yy, outlineText(p));
+		return 1;
+	}
+
+	private static int outlineRemove(CommandContext<CommandSourceStack> c, Integer y) {
+		CapPoint p = pointOf(c);
+		if (p == null) return fail(c, "cmd.unknown", StringArgumentType.getString(c, "name"));
+		if (!p.removeOutlineLevel(y)) return fail(c, "cmd.outline.none", p.name);
+		Game.INSTANCE.save();
+		ok(c, "cmd.outline.removed", p.name, outlineText(p));
+		return 1;
+	}
+
+	private static int outlineClear(CommandContext<CommandSourceStack> c) {
+		CapPoint p = pointOf(c);
+		if (p == null) return fail(c, "cmd.unknown", StringArgumentType.getString(c, "name"));
+		p.outlineYs = null;
+		Game.INSTANCE.save();
+		ok(c, "cmd.outline.cleared", p.name);
+		return 1;
+	}
+
+	private static int outlineList(CommandContext<CommandSourceStack> c) {
+		CapPoint p = pointOf(c);
+		if (p == null) return fail(c, "cmd.unknown", StringArgumentType.getString(c, "name"));
+		ok(c, "cmd.outline.list", p.name, outlineText(p));
 		return 1;
 	}
 

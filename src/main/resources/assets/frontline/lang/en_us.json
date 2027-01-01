@@ -169,11 +169,16 @@
   "cmd.height": "Point %s: height %s to %s.",
   "cmd.height.box": "Point %s is a box: its height comes from pos1/pos2.",
   "cmd.edge.polygon": "Point %s is a polygon: use /cappoint vertex, or /cappoint shape %s box.",
-  "item.outlineLevels": "Outline levels: %s",
-  "item.outlineLevels.lore": "Lines drawn above each other (1 = bottom only)",
-  "item.outlineStep": "Level spacing: %s",
-  "item.outlineStep.lore": "Blocks between the lines (auto = spread evenly up to the top)",
   "value.auto": "auto",
   "value.blocks": "%s blocks",
-  "cmd.outline": "Outline: %s level(s), spacing %s."
+  "item.outlineAdd": "Add outline line at my height",
+  "item.outlineAdd.lore": "Lines now: %s (bottom line is always drawn)",
+  "item.outlineRemove": "Remove highest extra line",
+  "item.outlineClear": "Remove all extra lines",
+  "cmd.outline.added": "%s: outline line added at Y=%s. Extra lines: %s",
+  "cmd.outline.removed": "%s: outline line removed. Extra lines: %s",
+  "cmd.outline.cleared": "%s: extra outline lines removed.",
+  "cmd.outline.exists": "%s: there is already an outline line at Y=%s (or the limit of 16 is reached).",
+  "cmd.outline.none": "%s: no such extra outline line.",
+  "cmd.outline.list": "%s: extra outline lines at Y: %s"
 }

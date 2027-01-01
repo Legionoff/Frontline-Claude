@@ -64,6 +64,7 @@ This branch (`beta`) is a test version; the stable jar stays on `main` / the **l
   *Set bottom / top to my height*. Switching a box to a polygon turns it into a 4-corner polygon, so nothing has to be set again.
   Commands: `/cappoint shape <name> box|polygon`, `/cappoint vertex <name> add [x y z] | remove <n> | clear`, `/cappoint height <name> <min> <max>`.
   Corners are block positions (their centres are used); the height is taken from the lowest and highest corner unless set with `height` / the menu.
-- **Outline levels.** The outline can be drawn on several heights at once: *Outline levels* (1-8) and *Level spacing* (auto = spread evenly up to the top,
-  or every N blocks) in Settings, or `/frontline outline levels <1-8>` and `/frontline outline step <0-32>`. Works for boxes and polygons and can be changed at any time.
+- **Outline levels (per point).** Every point has one outline line at the bottom by default. Extra lines are added one by one, each at a height (Y) you choose:
+  Menu: Capture points > click a point > *Add outline line at my height* (stand at the wanted height), *Remove highest extra line*, *Remove all extra lines*.
+  Commands: `/cappoint outline <name> add [y] | remove [y] | clear | list` (without `y`, your own height is used; up to 16 extra lines per point).
 - Worlds saved with this beta keep polygon data in `frontline_points.json`; the stable 1.2.0 ignores it (polygon points would count as incomplete there).

@@ -169,11 +169,16 @@
   "cmd.height": "Точка %s: высота от %s до %s.",
   "cmd.height.box": "Точка %s — прямоугольник: её высота задаётся через pos1/pos2.",
   "cmd.edge.polygon": "Точка %s — многоугольник: используйте /cappoint vertex или /cappoint shape %s box.",
-  "item.outlineLevels": "Уровней линии: %s",
-  "item.outlineLevels.lore": "Сколько линий рисуется друг над другом (1 = только снизу)",
-  "item.outlineStep": "Расстояние между уровнями: %s",
-  "item.outlineStep.lore": "Блоков между линиями (авто = равномерно до верха)",
   "value.auto": "авто",
   "value.blocks": "%s бл.",
-  "cmd.outline": "Линия: уровней %s, расстояние %s."
+  "item.outlineAdd": "Добавить линию на моей высоте",
+  "item.outlineAdd.lore": "Сейчас линий: %s (нижняя рисуется всегда)",
+  "item.outlineRemove": "Убрать самую верхнюю доп. линию",
+  "item.outlineClear": "Убрать все доп. линии",
+  "cmd.outline.added": "%s: линия добавлена на Y=%s. Доп. линии: %s",
+  "cmd.outline.removed": "%s: линия убрана. Доп. линии: %s",
+  "cmd.outline.cleared": "%s: все доп. линии убраны.",
+  "cmd.outline.exists": "%s: на Y=%s уже есть линия (или достигнут лимит 16).",
+  "cmd.outline.none": "%s: такой доп. линии нет.",
+  "cmd.outline.list": "%s: доп. линии на Y: %s"
 }

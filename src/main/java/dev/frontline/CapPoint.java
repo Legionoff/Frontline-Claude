@@ -19,6 +19,8 @@ public final class CapPoint {
 	public List<int[]> verts;
 	/** polygon height override in blocks (inclusive); null = taken from the lowest / highest corner */
 	public Integer yMin, yMax;
+	/** extra outline lines (absolute block Y), on top of the always-present bottom line; null/empty = bottom only */
+	public List<Integer> outlineYs;
 
 	public CapPoint() {}
 
@@ -101,22 +103,36 @@ public final class CapPoint {
 		return l;
 	}
 
-	/**
-	 * Heights of the outline lines. The first line is at the bottom; with {@code levels > 1} further lines follow every
-	 * {@code step} blocks (step 0: spread evenly so that the last line sits at the top).
-	 */
-	public List<Double> levelHeights(int levels, int step) {
+	/** Heights of the outline lines: always one at the bottom, plus the levels the player added (absolute block Y). */
+	public List<Double> levelHeights() {
 		List<Double> ys = new ArrayList<>();
-		double bottom = minY() + 0.15;
-		double top = Math.max(bottom, maxY() - 0.15);
-		int n = Math.max(1, Math.min(8, levels));
-		double s = step > 0 ? step : (n > 1 ? (top - bottom) / (n - 1) : 0);
-		for (int i = 0; i < n; i++) {
-			double y = bottom + i * s;
-			if (y > top + 1e-6) break;
-			ys.add(y);
+		ys.add(minY() + 0.15);
+		if (outlineYs != null) {
+			for (int y : outlineYs) {
+				double v = y + 0.15;
+				if (Math.abs(v - ys.get(0)) > 1e-6) ys.add(v);
+			}
 		}
 		return ys;
+	}
+
+	/** Adds an outline line at block height y. @return false if it exists already or the limit (16) is reached */
+	public boolean addOutlineLevel(int y) {
+		if (outlineYs == null) outlineYs = new ArrayList<>();
+		if (outlineYs.contains(y) || outlineYs.size() >= 16) return false;
+		outlineYs.add(y);
+		java.util.Collections.sort(outlineYs);
+		return true;
+	}
+
+	/** Removes the outline line at y, or the highest one for y == null. */
+	public boolean removeOutlineLevel(Integer y) {
+		if (outlineYs == null || outlineYs.isEmpty()) return false;
+		if (y == null) {
+			outlineYs.remove(outlineYs.size() - 1);
+			return true;
+		}
+		return outlineYs.remove(y);
 	}
 
 	// ------------------------------------------------------------------ editing

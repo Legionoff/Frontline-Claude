@@ -169,11 +169,16 @@
   "cmd.height": "Punkt %s: Höhe %s bis %s.",
   "cmd.height.box": "Punkt %s ist ein Quader: seine Höhe kommt von pos1/pos2.",
   "cmd.edge.polygon": "Punkt %s ist ein Polygon: nutze /cappoint vertex oder /cappoint shape %s box.",
-  "item.outlineLevels": "Linienebenen: %s",
-  "item.outlineLevels.lore": "Linien übereinander (1 = nur unten)",
-  "item.outlineStep": "Ebenenabstand: %s",
-  "item.outlineStep.lore": "Blöcke zwischen den Linien (auto = gleichmäßig bis nach oben)",
   "value.auto": "auto",
   "value.blocks": "%s Blöcke",
-  "cmd.outline": "Linie: %s Ebene(n), Abstand %s."
+  "item.outlineAdd": "Linie auf meiner Höhe hinzufügen",
+  "item.outlineAdd.lore": "Aktuelle Linien: %s (die untere wird immer gezeichnet)",
+  "item.outlineRemove": "Höchste Zusatzlinie entfernen",
+  "item.outlineClear": "Alle Zusatzlinien entfernen",
+  "cmd.outline.added": "%s: Linie auf Y=%s hinzugefügt. Zusatzlinien: %s",
+  "cmd.outline.removed": "%s: Linie entfernt. Zusatzlinien: %s",
+  "cmd.outline.cleared": "%s: alle Zusatzlinien entfernt.",
+  "cmd.outline.exists": "%s: Auf Y=%s gibt es schon eine Linie (oder das Limit von 16 ist erreicht).",
+  "cmd.outline.none": "%s: Keine solche Zusatzlinie.",
+  "cmd.outline.list": "%s: Zusatzlinien auf Y: %s"
 }

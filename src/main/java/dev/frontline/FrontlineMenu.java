@@ -105,7 +105,6 @@ public final class FrontlineMenu extends ChestMenu {
 		return i / 2.0;
 	}
 
-	private static final int[] OUTLINE_STEPS = {0, 1, 2, 3, 4, 5, 8, 10, 16, 32};
 
 	private static final int[] TIME_LIMITS = {0, 5, 10, 15, 20, 30, 45, 60, 90};
 
@@ -215,10 +214,6 @@ public final class FrontlineMenu extends ChestMenu {
 		c.set(29, item(Items.REPEATER, Lang.str(lang, "item.capDecay", fmt(d.captureDecay)), ChatFormatting.WHITE, Lang.str(lang, "item.capDecay.lore"), l1, l2));
 		c.set(31, item(Items.COMPARATOR, Lang.str(lang, "item.holdDecay", fmt(d.holdDecay)), ChatFormatting.WHITE, Lang.str(lang, "item.holdDecay.lore"), l1, l2));
 		c.set(33, item(Items.SUGAR, Lang.str(lang, "item.rollbackAccel", fmt(d.rollbackAccel)), ChatFormatting.AQUA, Lang.str(lang, "item.rollbackAccel.lore"), l1, l2));
-		c.set(20, item(Items.LADDER, Lang.str(lang, "item.outlineLevels", d.outlineLevels), ChatFormatting.AQUA,
-				Lang.str(lang, "item.outlineLevels.lore"), Lang.str(lang, "item.cycle.lore1"), Lang.str(lang, "item.cycle.lore2")));
-		c.set(24, item(Items.STICK, Lang.str(lang, "item.outlineStep", Cmds.stepText(lang, d.outlineStep)), ChatFormatting.AQUA,
-				Lang.str(lang, "item.outlineStep.lore"), Lang.str(lang, "item.cycle.lore1"), Lang.str(lang, "item.cycle.lore2")));
 		if (d.breakthrough()) {
 			c.set(22, item(Items.CLOCK, Lang.str(lang, "item.timeLimit", Cmds.timeText(lang, d.breakthroughMinutes)), ChatFormatting.AQUA,
 					Lang.str(lang, "item.timeLimit.lore"), l1, l2));
@@ -275,6 +270,10 @@ public final class FrontlineMenu extends ChestMenu {
 			c.set(10, item(Items.DYE.lime(), Lang.str(lang, "item.setPos1"), ChatFormatting.GREEN, coords(p.p1, lang)));
 			c.set(12, item(Items.DYE.cyan(), Lang.str(lang, "item.setPos2"), ChatFormatting.AQUA, coords(p.p2, lang)));
 		}
+		c.set(24, item(Items.LADDER, Lang.str(lang, "item.outlineAdd"), ChatFormatting.AQUA,
+				Lang.str(lang, "item.outlineAdd.lore", p.outlineYs == null || p.outlineYs.isEmpty() ? "-" : p.outlineYs.toString())));
+		c.set(25, item(Items.DYE.red(), Lang.str(lang, "item.outlineRemove"), ChatFormatting.RED));
+		c.set(26, item(Items.TNT, Lang.str(lang, "item.outlineClear"), ChatFormatting.RED));
 		c.set(32, item(Items.PAINTING, Lang.str(lang, "item.shape", Lang.str(lang, p.polygon() ? "shape.polygon" : "shape.box")),
 				ChatFormatting.AQUA, Lang.str(lang, "item.shape.lore")));
 		c.set(14, item(Items.NETHER_STAR, Lang.str(lang, "item.setCenter"), ChatFormatting.GOLD));
@@ -471,18 +470,6 @@ public final class FrontlineMenu extends ChestMenu {
 			case 29 -> d.captureDecay = cycleDecay(d.captureDecay, button != 1);
 			case 31 -> d.holdDecay = cycleDecay(d.holdDecay, button != 1);
 			case 33 -> d.rollbackAccel = cycle(d.rollbackAccel, button != 1, 2, 10);
-			case 20 -> {
-				int n = d.outlineLevels + (button == 1 ? -1 : 1);
-				d.outlineLevels = n > 8 ? 1 : (n < 1 ? 8 : n);
-			}
-			case 24 -> {
-				int best = 0;
-				for (int i = 0; i < OUTLINE_STEPS.length; i++) {
-					if (Math.abs(OUTLINE_STEPS[i] - d.outlineStep) < Math.abs(OUTLINE_STEPS[best] - d.outlineStep)) best = i;
-				}
-				int n = OUTLINE_STEPS.length;
-				d.outlineStep = OUTLINE_STEPS[(best + (button == 1 ? n - 1 : 1)) % n];
-			}
 			case 22 -> {
 				if (d.breakthrough()) {
 					int cur = d.breakthroughMinutes;
@@ -588,6 +575,17 @@ public final class FrontlineMenu extends ChestMenu {
 		CapPoint p = d.points.get(editing);
 		if (p.polygon() && clickPolygonTools(sp, p, slot, lang)) return;
 		switch (slot) {
+			case 24 -> {
+				int y = sp.blockPosition().getY();
+				if (p.addOutlineLevel(y)) g.save();
+			}
+			case 25 -> {
+				if (p.removeOutlineLevel(null)) g.save();
+			}
+			case 26 -> {
+				p.outlineYs = null;
+				g.save();
+			}
 			case 32 -> {
 				g.stop();
 				p.setShape(!p.polygon());

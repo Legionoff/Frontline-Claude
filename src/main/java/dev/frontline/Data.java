@@ -20,8 +20,6 @@ public final class Data {
 	/** how many teams take part (2..4): Red, Blue, then Yellow, Green */
 	public int teamCount = 2;
 	/** outline: how many lines are drawn above each other (1 = bottom only) and the spacing in blocks (0 = spread evenly up to the top) */
-	public int outlineLevels = 1;
-	public int outlineStep = 0;
 	/** FRONTLINE (tug-of-war) or BREAKTHROUGH (attackers take the defenders' points one by one, Red vs Blue only) */
 	public String mode = "FRONTLINE";
 	/** Breakthrough: the attacking team (RED or BLUE); the attackers' base is at the start of the line. */
@@ -45,8 +43,6 @@ public final class Data {
 		holdDecay = p.holdDecay;
 		rollbackAccel = p.rollbackAccel;
 		teamCount = Math.max(2, Math.min(4, p.teamCount));
-		outlineLevels = Math.max(1, Math.min(8, p.outlineLevels));
-		outlineStep = Math.max(0, Math.min(32, p.outlineStep));
 		mode = p.mode == null ? "FRONTLINE" : p.mode;
 		attacker = p.attacker == null ? "RED" : p.attacker;
 		breakthroughMinutes = Math.max(0, p.breakthroughMinutes);

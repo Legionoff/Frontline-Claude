@@ -510,7 +510,7 @@ public final class Game {
 		DustParticleOptions opt = new DustParticleOptions(rgb, 1.4f);
 		double x0 = pt.minX(), x1 = pt.maxX(), z0 = pt.minZ(), z1 = pt.maxZ();
 		java.util.List<double[]> loop = pt.outline();
-		java.util.List<Double> levels = pt.levelHeights(data.outlineLevels, data.outlineStep);
+		java.util.List<Double> levels = pt.levelHeights();
 		for (ServerPlayer p : level.players()) {
 			double dx = Math.max(Math.max(x0 - p.getX(), 0), p.getX() - x1);
 			double dz = Math.max(Math.max(z0 - p.getZ(), 0), p.getZ() - z1);
