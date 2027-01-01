@@ -19,7 +19,6 @@ public final class Data {
 	public double rollbackAccel = 2.0;
 	/** how many teams take part (2..4): Red, Blue, then Yellow, Green */
 	public int teamCount = 2;
-	/** outline: how many lines are drawn above each other (1 = bottom only) and the spacing in blocks (0 = spread evenly up to the top) */
 	/** FRONTLINE (tug-of-war) or BREAKTHROUGH (attackers take the defenders' points one by one, Red vs Blue only) */
 	public String mode = "FRONTLINE";
 	/** Breakthrough: the attacking team (RED or BLUE); the attackers' base is at the start of the line. */
