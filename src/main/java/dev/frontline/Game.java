@@ -44,8 +44,8 @@ public final class Game {
 
 	/** player UUID -> index of the point whose new name they are about to type in chat */
 	public final Map<java.util.UUID, String> pendingRename = new HashMap<>();
-	/** operators who switched the corner preview of polygon points off */
-	public final java.util.Set<java.util.UUID> previewOff = new java.util.HashSet<>();
+	/** construction aid (corner markers, edges, point numbers) for all points at once; switched off when a round starts */
+	public boolean preview = true;
 
 	/** @return null if renamed, otherwise the translation key of the error */
 	public String rename(CapPoint p, String newName) {
@@ -149,6 +149,7 @@ public final class Game {
 		roundTicks = 0;
 		resetPoint();
 		phase = Phase.RUNNING;
+		preview = false;
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			String lang = Lang.of(p);
 			if (data.breakthrough()) {
@@ -243,6 +244,7 @@ public final class Game {
 		if (++tickCounter % 10 == 0) {
 			drawBorders();
 			drawPreview();
+			updateLabels();
 		}
 	}
 
@@ -507,6 +509,7 @@ public final class Game {
 	 * Only operators see it, each of them can switch it off.
 	 */
 	private void drawPreview() {
+		if (!preview) return;
 		DustParticleOptions first = new DustParticleOptions(0x33FF33, 1.2f);
 		DustParticleOptions last = new DustParticleOptions(0xFF9900, 1.2f);
 		DustParticleOptions mid = new DustParticleOptions(0xFFFFFF, 1.0f);
@@ -518,7 +521,7 @@ public final class Game {
 			if (level == null) continue;
 			int n = pt.verts.size();
 			for (ServerPlayer p : level.players()) {
-				if (previewOff.contains(p.getUUID()) || !FrontlineMenu.canUse(p)) continue;
+				if (!FrontlineMenu.canUse(p)) continue;
 				for (int i = 0; i < n; i++) {
 					int[] v = pt.verts.get(i);
 					double x = v[0] + 0.5, y = v[1] + 0.15, z = v[2] + 0.5;
@@ -538,6 +541,93 @@ public final class Game {
 						line(level, p, close, ax + (bx - ax) * t0, ay + (by - ay) * t0, az + (bz - az) * t0,
 								ax + (bx - ax) * t1, ay + (by - ay) * t1, az + (bz - az) * t1, 0.5);
 					}
+				}
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ point numbers
+	// The number and name of every point is shown as a floating name tag (an invisible armor stand that only exists on the
+	// client of the operator, sent by packets, so nothing is saved in the world and other players never see it).
+
+	private static final class Label {
+		int id;
+		String text;
+		double x, y, z;
+	}
+
+	private final Map<java.util.UUID, Map<Integer, Label>> labels = new HashMap<>();
+	private final Map<java.util.UUID, String> labelDim = new HashMap<>();
+
+	private static double[] labelPos(CapPoint pt) {
+		if (pt.polygon() ? (pt.verts == null || pt.verts.isEmpty()) : !pt.complete()) return null;
+		return new double[]{(pt.minX() + pt.maxX()) / 2, pt.minY() + 3.2, (pt.minZ() + pt.maxZ()) / 2};
+	}
+
+	private void sendLabel(ServerPlayer p, Label l, String name) {
+		net.minecraft.world.entity.decoration.ArmorStand stand = new net.minecraft.world.entity.decoration.ArmorStand(p.level(), l.x, l.y, l.z);
+		stand.setInvisible(true);
+		stand.setNoGravity(true);
+		stand.setCustomName(Component.literal(l.text).withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD));
+		stand.setCustomNameVisible(true);
+		l.id = stand.getId();
+		p.connection.send(new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(stand.getId(), stand.getUUID(), l.x, l.y, l.z,
+				0f, 0f, stand.getType(), 0, net.minecraft.world.phys.Vec3.ZERO, 0.0));
+		java.util.List<net.minecraft.network.syncher.SynchedEntityData.DataValue<?>> data = stand.getEntityData().getNonDefaultValues();
+		if (data != null) p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket(stand.getId(), data));
+	}
+
+	private void removeLabel(ServerPlayer p, Label l) {
+		if (p != null) p.connection.send(new net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket(l.id));
+	}
+
+	private void clearLabels(java.util.UUID id, ServerPlayer p) {
+		Map<Integer, Label> m = labels.remove(id);
+		labelDim.remove(id);
+		if (m != null) for (Label l : m.values()) removeLabel(p, l);
+	}
+
+	private void updateLabels() {
+		List<ServerPlayer> players = server.getPlayerList().getPlayers();
+		for (java.util.UUID id : new ArrayList<>(labels.keySet())) {
+			boolean online = false;
+			for (ServerPlayer p : players) if (p.getUUID().equals(id)) online = true;
+			if (!online) clearLabels(id, null);
+		}
+		for (ServerPlayer p : players) {
+			if (!preview || !FrontlineMenu.canUse(p)) {
+				if (labels.containsKey(p.getUUID())) clearLabels(p.getUUID(), p);
+				continue;
+			}
+			String dim = p.level().dimension().toString();
+			Map<Integer, Label> m = labels.computeIfAbsent(p.getUUID(), k -> new HashMap<>());
+			if (!dim.equals(labelDim.get(p.getUUID()))) {
+				m.clear(); // the old dimension's entities are gone on the client
+				labelDim.put(p.getUUID(), dim);
+			}
+			java.util.Set<Integer> keep = new java.util.HashSet<>();
+			for (int i = 0; i < data.points.size(); i++) {
+				CapPoint pt = data.points.get(i);
+				double[] pos = labelPos(pt);
+				if (pos == null || !dim.equals(pt.dim)) continue;
+				keep.add(i);
+				String text = (i + 1) + ". " + pt.name;
+				Label old = m.get(i);
+				if (old != null && old.text.equals(text) && old.x == pos[0] && old.y == pos[1] && old.z == pos[2]) continue;
+				if (old != null) removeLabel(p, old);
+				Label l = new Label();
+				l.text = text;
+				l.x = pos[0];
+				l.y = pos[1];
+				l.z = pos[2];
+				sendLabel(p, l, pt.name);
+				m.put(i, l);
+			}
+			for (java.util.Iterator<Map.Entry<Integer, Label>> it = m.entrySet().iterator(); it.hasNext(); ) {
+				Map.Entry<Integer, Label> e = it.next();
+				if (!keep.contains(e.getKey())) {
+					removeLabel(p, e.getValue());
+					it.remove();
 				}
 			}
 		}

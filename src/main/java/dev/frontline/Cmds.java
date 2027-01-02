@@ -366,11 +366,8 @@ public final class Cmds {
 	}
 
 	private static int preview(CommandContext<CommandSourceStack> c) {
-		if (!(c.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer sp)) return fail(c, "cmd.playerOnly");
-		java.util.Set<java.util.UUID> off = Game.INSTANCE.previewOff;
-		boolean on = off.remove(sp.getUUID());
-		if (!on) off.add(sp.getUUID());
-		ok(c, "cmd.preview", Lang.str(Lang.of(c.getSource()), on ? "value.on" : "value.off"));
+		Game.INSTANCE.preview = !Game.INSTANCE.preview;
+		ok(c, "cmd.preview", Lang.str(Lang.of(c.getSource()), Game.INSTANCE.preview ? "value.on" : "value.off"));
 		return 1;
 	}
 
