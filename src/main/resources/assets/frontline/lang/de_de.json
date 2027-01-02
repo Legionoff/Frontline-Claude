@@ -183,7 +183,7 @@
   "cmd.outline.list": "%s: Zusatzlinien auf Y: %s",
   "value.on": "an",
   "item.preview": "Vorschau aller Punkte: %s",
-  "item.preview.lore": "Zeigt die Ecken von Polygon-Punkten, verbindet sie und zeigt Nummer und Namen über jedem Punkt. Grün = erste Ecke, orange = letzte, weiß = übrige, blau = Kanten, rosa gestrichelt = Linie, die den Sektor schließt. Ein Schalter für alle Punkte; er geht beim Rundenstart aus.",
+  "item.preview.lore": "Zeigt die Ecken von Polygon-Punkten, verbindet sie und zeigt die Nummer über jeder Ecke. Grün = erste Ecke, orange = letzte, weiß = übrige, blau = Kanten, rosa gestrichelt = Linie, die den Sektor schließt. Ein Schalter für alle Punkte; er geht beim Rundenstart aus.",
   "cmd.preview": "Vorschau aller Punkte: %s.",
   "cmd.vertex.empty": "Punkt %s hat keine Ecken.",
   "cmd.vertex.list": "Punkt %s: %s Ecke(n)",

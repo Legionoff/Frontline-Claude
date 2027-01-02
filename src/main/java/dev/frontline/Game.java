@@ -546,29 +546,25 @@ public final class Game {
 		}
 	}
 
-	// ------------------------------------------------------------------ point numbers
-	// The number and name of every point is shown as a floating name tag (an invisible armor stand that only exists on the
-	// client of the operator, sent by packets, so nothing is saved in the world and other players never see it).
+	// ------------------------------------------------------------------ corner numbers
+	// The number of every corner of a polygon point floats above its marker as a name tag (an invisible armor stand that only
+	// exists on the client of the operator, sent by packets, so nothing is saved in the world and other players never see it).
 
 	private static final class Label {
 		int id;
 		String text;
+		net.minecraft.ChatFormatting color;
 		double x, y, z;
 	}
 
 	private final Map<java.util.UUID, Map<Integer, Label>> labels = new HashMap<>();
 	private final Map<java.util.UUID, String> labelDim = new HashMap<>();
 
-	private static double[] labelPos(CapPoint pt) {
-		if (pt.polygon() ? (pt.verts == null || pt.verts.isEmpty()) : !pt.complete()) return null;
-		return new double[]{(pt.minX() + pt.maxX()) / 2, pt.minY() + 3.2, (pt.minZ() + pt.maxZ()) / 2};
-	}
-
-	private void sendLabel(ServerPlayer p, Label l, String name) {
+	private void sendLabel(ServerPlayer p, Label l) {
 		net.minecraft.world.entity.decoration.ArmorStand stand = new net.minecraft.world.entity.decoration.ArmorStand(p.level(), l.x, l.y, l.z);
 		stand.setInvisible(true);
 		stand.setNoGravity(true);
-		stand.setCustomName(Component.literal(l.text).withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD));
+		stand.setCustomName(Component.literal(l.text).withStyle(l.color, net.minecraft.ChatFormatting.BOLD));
 		stand.setCustomNameVisible(true);
 		l.id = stand.getId();
 		p.connection.send(new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(stand.getId(), stand.getUUID(), l.x, l.y, l.z,
@@ -608,20 +604,28 @@ public final class Game {
 			java.util.Set<Integer> keep = new java.util.HashSet<>();
 			for (int i = 0; i < data.points.size(); i++) {
 				CapPoint pt = data.points.get(i);
-				double[] pos = labelPos(pt);
-				if (pos == null || !dim.equals(pt.dim)) continue;
-				keep.add(i);
-				String text = (i + 1) + ". " + pt.name;
-				Label old = m.get(i);
-				if (old != null && old.text.equals(text) && old.x == pos[0] && old.y == pos[1] && old.z == pos[2]) continue;
-				if (old != null) removeLabel(p, old);
-				Label l = new Label();
-				l.text = text;
-				l.x = pos[0];
-				l.y = pos[1];
-				l.z = pos[2];
-				sendLabel(p, l, pt.name);
-				m.put(i, l);
+				if (!pt.polygon() || pt.verts == null || !dim.equals(pt.dim)) continue;
+				int n = pt.verts.size();
+				for (int j = 0; j < n; j++) {
+					int[] v = pt.verts.get(j);
+					int key = i * 1000 + j;
+					keep.add(key);
+					String text = String.valueOf(j + 1);
+					net.minecraft.ChatFormatting color = j == 0 ? net.minecraft.ChatFormatting.GREEN
+							: (j == n - 1 ? net.minecraft.ChatFormatting.GOLD : net.minecraft.ChatFormatting.WHITE);
+					double x = v[0] + 0.5, y = v[1] + 2.9, z = v[2] + 0.5;
+					Label old = m.get(key);
+					if (old != null && old.text.equals(text) && old.color == color && old.x == x && old.y == y && old.z == z) continue;
+					if (old != null) removeLabel(p, old);
+					Label l = new Label();
+					l.text = text;
+					l.color = color;
+					l.x = x;
+					l.y = y;
+					l.z = z;
+					sendLabel(p, l);
+					m.put(key, l);
+				}
 			}
 			for (java.util.Iterator<Map.Entry<Integer, Label>> it = m.entrySet().iterator(); it.hasNext(); ) {
 				Map.Entry<Integer, Label> e = it.next();
