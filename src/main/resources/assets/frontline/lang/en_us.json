@@ -180,5 +180,13 @@
   "cmd.outline.cleared": "%s: extra outline lines removed.",
   "cmd.outline.exists": "%s: there is already an outline line at Y=%s (or the limit of 16 is reached).",
   "cmd.outline.none": "%s: no such extra outline line.",
-  "cmd.outline.list": "%s: extra outline lines at Y: %s"
+  "cmd.outline.list": "%s: extra outline lines at Y: %s",
+  "value.on": "on",
+  "item.preview": "Corner preview: %s",
+  "item.preview.lore": "Shows the corners of polygon points and connects them. Green = first corner, orange = last, white = others, blue = edges, dashed pink = the line that closes the sector.",
+  "cmd.preview": "Corner preview: %s.",
+  "cmd.vertex.empty": "Point %s has no corners.",
+  "cmd.vertex.list": "Point %s: %s corner(s)",
+  "cmd.vertex.list.item": "  %s: %s",
+  "cmd.playerOnly": "Only a player can use this."
 }

@@ -62,7 +62,8 @@ This branch (`beta`) is a test version; the stable jar stays on `main` / the **l
 - **Shapes.** Every point is a *box* (pos1/pos2, as before) or a *polygon* with any number of corners (at least 3), extruded between a bottom and a top.
   Menu: Capture points > click a point > *Shape*; polygon points get *Add corner at my position*, *Remove last corner*, *Remove all corners*,
   *Set bottom / top to my height*. Switching a box to a polygon turns it into a 4-corner polygon, so nothing has to be set again.
-  Commands: `/cappoint shape <name> box|polygon`, `/cappoint vertex <name> add [x y z] | remove <n> | clear`, `/cappoint height <name> <min> <max>`.
+  Commands: `/cappoint shape <name> box|polygon`, `/cappoint vertex <name> add [x y z] | remove <n> | list | clear`, `/cappoint height <name> <min> <max>`.
+  Corner preview (operators only, toggle in the point menu or with `/cappoint preview`): every corner gets a marker (green = first, orange = last), neighbouring corners are joined by blue lines and the line closing the sector is dashed pink.
   Corners are block positions (their centres are used); the height is taken from the lowest and highest corner unless set with `height` / the menu.
 - **Outline levels (per point).** Every point has one outline line at the bottom by default. Extra lines are added one by one, each at a height (Y) you choose:
   Menu: Capture points > click a point > *Add outline line at my height* (stand at the wanted height), *Remove highest extra line*, *Remove all extra lines*.

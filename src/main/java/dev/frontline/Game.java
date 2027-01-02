@@ -44,6 +44,8 @@ public final class Game {
 
 	/** player UUID -> index of the point whose new name they are about to type in chat */
 	public final Map<java.util.UUID, String> pendingRename = new HashMap<>();
+	/** operators who switched the corner preview of polygon points off */
+	public final java.util.Set<java.util.UUID> previewOff = new java.util.HashSet<>();
 
 	/** @return null if renamed, otherwise the translation key of the error */
 	public String rename(CapPoint p, String newName) {
@@ -238,7 +240,10 @@ public final class Game {
 			}
 		}
 		// outlines are drawn always (also between rounds), so points can be checked while setting them up
-		if (++tickCounter % 10 == 0) drawBorders();
+		if (++tickCounter % 10 == 0) {
+			drawBorders();
+			drawPreview();
+		}
 	}
 
 	private int capLimit() {
@@ -493,6 +498,48 @@ public final class Game {
 				rgb = 0xDDDDDD;
 			}
 			drawRect(level, pt, rgb);
+		}
+	}
+
+	/**
+	 * Construction aid for polygon points: every corner gets a vertical marker (first = green, last = orange, others white),
+	 * neighbouring corners are connected by blue lines and the line that closes the sector (last -> first) is dashed magenta.
+	 * Only operators see it, each of them can switch it off.
+	 */
+	private void drawPreview() {
+		DustParticleOptions first = new DustParticleOptions(0x33FF33, 1.2f);
+		DustParticleOptions last = new DustParticleOptions(0xFF9900, 1.2f);
+		DustParticleOptions mid = new DustParticleOptions(0xFFFFFF, 1.0f);
+		DustParticleOptions edge = new DustParticleOptions(0x33CCFF, 1.0f);
+		DustParticleOptions close = new DustParticleOptions(0xFF33FF, 1.2f);
+		for (CapPoint pt : data.points) {
+			if (!pt.polygon() || pt.verts == null || pt.verts.isEmpty()) continue;
+			ServerLevel level = findLevel(pt.dim);
+			if (level == null) continue;
+			int n = pt.verts.size();
+			for (ServerPlayer p : level.players()) {
+				if (previewOff.contains(p.getUUID()) || !FrontlineMenu.canUse(p)) continue;
+				for (int i = 0; i < n; i++) {
+					int[] v = pt.verts.get(i);
+					double x = v[0] + 0.5, y = v[1] + 0.15, z = v[2] + 0.5;
+					line(level, p, i == 0 ? first : (i == n - 1 ? last : mid), x, y, z, x, y + 2.5, z, 0.5);
+					if (i + 1 < n) {
+						int[] w = pt.verts.get(i + 1);
+						line(level, p, edge, x, y, z, w[0] + 0.5, w[1] + 0.15, w[2] + 0.5, 1.0);
+					}
+				}
+				if (n >= 3) {
+					int[] a = pt.verts.get(n - 1), b = pt.verts.get(0);
+					double ax = a[0] + 0.5, ay = a[1] + 0.15, az = a[2] + 0.5, bx = b[0] + 0.5, by = b[1] + 0.15, bz = b[2] + 0.5;
+					double len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az));
+					int segs = Math.max(2, (int) Math.ceil(len / 1.5));
+					for (int s = 0; s < segs; s += 2) {
+						double t0 = s / (double) segs, t1 = (s + 1) / (double) segs;
+						line(level, p, close, ax + (bx - ax) * t0, ay + (by - ay) * t0, az + (bz - az) * t0,
+								ax + (bx - ax) * t1, ay + (by - ay) * t1, az + (bz - az) * t1, 0.5);
+					}
+				}
+			}
 		}
 	}
 

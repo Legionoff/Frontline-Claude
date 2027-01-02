@@ -264,6 +264,9 @@ public final class FrontlineMenu extends ChestMenu {
 			c.set(11, item(Items.DYE.red(), Lang.str(lang, "item.removeVertex"), ChatFormatting.RED));
 			c.set(12, item(Items.TNT, Lang.str(lang, "item.clearVertices"), ChatFormatting.RED));
 			String range = p.complete() ? (int) p.minY() + " .. " + ((int) p.maxY() - 1) : "-";
+			boolean pv = !Game.INSTANCE.previewOff.contains(viewer.getUUID());
+			c.set(34, item(Items.ENDER_EYE, Lang.str(lang, "item.preview", Lang.str(lang, pv ? "value.on" : "value.off")),
+					ChatFormatting.AQUA, Lang.str(lang, "item.preview.lore")));
 			c.set(19, item(Items.DYE.orange(), Lang.str(lang, "item.setBottom"), ChatFormatting.GOLD, Lang.str(lang, "item.heightRange", range)));
 			c.set(20, item(Items.DYE.magenta(), Lang.str(lang, "item.setTop"), ChatFormatting.GOLD, Lang.str(lang, "item.heightRange", range)));
 		} else {
@@ -548,6 +551,9 @@ public final class FrontlineMenu extends ChestMenu {
 				g.stop();
 				p.clearVertices();
 				sp.sendSystemMessage(Lang.comp(lang, "cmd.vertex.cleared", p.name));
+			}
+			case 34 -> {
+				if (!g.previewOff.remove(sp.getUUID())) g.previewOff.add(sp.getUUID());
 			}
 			case 19 -> {
 				p.yMin = y;

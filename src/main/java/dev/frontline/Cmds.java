@@ -126,7 +126,9 @@ public final class Cmds {
 				.then(Commands.literal("add").executes(x -> vertexAdd(x, null))
 						.then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(x -> vertexAdd(x, BlockPosArgument.getBlockPos(x, "pos")))))
 				.then(Commands.literal("remove").then(Commands.argument("index", IntegerArgumentType.integer(1)).executes(x -> vertexRemove(x, IntegerArgumentType.getInteger(x, "index") - 1))))
+				.then(Commands.literal("list").executes(x -> vertexList(x)))
 				.then(Commands.literal("clear").executes(x -> vertexClear(x)))));
+		cap.then(Commands.literal("preview").executes(Cmds::preview));
 		cap.then(Commands.literal("outline").then(pointArg()
 				.then(Commands.literal("add").executes(x -> outlineAdd(x, null))
 						.then(Commands.argument("y", IntegerArgumentType.integer(-2048, 4096)).executes(x -> outlineAdd(x, IntegerArgumentType.getInteger(x, "y")))))
@@ -348,6 +350,27 @@ public final class Cmds {
 		if (!p.removeVertex(index)) return fail(c, "cmd.vertex.missing", index + 1);
 		Game.INSTANCE.save();
 		ok(c, "cmd.vertex.removed", p.name, index + 1);
+		return 1;
+	}
+
+	private static int vertexList(CommandContext<CommandSourceStack> c) {
+		CapPoint p = pointOf(c);
+		if (p == null) return fail(c, "cmd.unknown", StringArgumentType.getString(c, "name"));
+		if (!p.polygon() || p.verts == null || p.verts.isEmpty()) return fail(c, "cmd.vertex.empty", p.name);
+		ok(c, "cmd.vertex.list", p.name, p.verts.size());
+		for (int i = 0; i < p.verts.size(); i++) {
+			int[] v = p.verts.get(i);
+			ok(c, "cmd.vertex.list.item", i + 1, v[0] + " " + v[1] + " " + v[2]);
+		}
+		return 1;
+	}
+
+	private static int preview(CommandContext<CommandSourceStack> c) {
+		if (!(c.getSource().getEntity() instanceof net.minecraft.server.level.ServerPlayer sp)) return fail(c, "cmd.playerOnly");
+		java.util.Set<java.util.UUID> off = Game.INSTANCE.previewOff;
+		boolean on = off.remove(sp.getUUID());
+		if (!on) off.add(sp.getUUID());
+		ok(c, "cmd.preview", Lang.str(Lang.of(c.getSource()), on ? "value.on" : "value.off"));
 		return 1;
 	}
 
